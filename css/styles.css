@@ -1141,6 +1141,12 @@ button.nb-pod:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .nb-ws .nb-ph, .nb-ws .nb-seed, .nb-ws .muted, .nb-ws .nb-rec { color: #9aa6b8; }
 .nb-ws .nb-r.win { background: var(--board-2); }
 .nb-ws .nb-r.out { color: #7f8a9c; }
+/* The bracket pop-up (a regional, super regional or WCWS bracket). */
+dialog.nb-pop { width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; }
+.nb-pop .modal-head { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.nb-ptitle { flex: 1; min-width: 0; }
+.nb-ptitle h2 { margin: 0 0 2px; }
+.nb-pbody { padding: 14px 18px 18px; overflow-x: auto; }
 .nb-detail { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; min-width: 0; box-shadow: 0 0 0 2px var(--optic); }
 .nb-detail[hidden] { display: none; }
 .nb-dh { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }

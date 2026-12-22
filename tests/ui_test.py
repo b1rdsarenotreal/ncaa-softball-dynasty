@@ -175,13 +175,22 @@ try:
         assert pg.locator(".nb.nb-8").count() == 1 and pg.locator(".nb-pod").count() == 16 + 8 + 2, "64-team bracket: 16 regionals, 8 super regionals and the two WCWS brackets"
         seeds = pg.evaluate("[...document.querySelectorAll('.nb-seed')].map(e => e.textContent.trim()).filter(Boolean).map(Number)")
         assert seeds and max(seeds) <= 16, seeds
-        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
-        assert pg.locator(".nb-detail:not([hidden]) .bk-node .bgame").count() >= 4, "a regional opens its bracket in the middle"
-        assert pg.locator(".nb-rec").first.inner_text().count("–") == 1, "pods show records"
-        pg.click(".nb-detail [data-close]"); pg.wait_for_timeout(150)
-        assert pg.locator(".nb-detail[hidden]").count() == 1, "the bracket view closes"
-        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{OUT}/10c-bracket.png", full_page=True)
+        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
+        assert pg.locator("dialog#nb-pop[open] .bk-node .bgame").count() >= 4, "a regional opens its bracket in a pop-up"
+        assert pg.locator(".nb-rec").first.inner_text().count("–") == 1, "pods show records"
+        pg.screenshot(path=f"{OUT}/10d-bracket-popup.png")
+        # A game from the pop-up opens on top; closing it goes back to the regional.
+        pg.locator("dialog#nb-pop [data-game]").first.click(position={"x": 6, "y": 6}); pg.wait_for_timeout(200)  # (not on a team link)
+        assert pg.locator("dialog#modal[open]").count() == 1, "the game opens over the regional"
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+        assert pg.locator("dialog#modal[open]").count() == 0 and pg.locator("dialog#nb-pop[open]").count() == 1, "back to the regional"
+        pg.click("dialog#nb-pop [data-close]"); pg.wait_for_timeout(150)
+        assert pg.locator("dialog#nb-pop[open]").count() == 0, "the pop-up closes"
+        assert pg.locator("[data-pod][aria-pressed=true]").count() == 0
+        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
+        pg.locator("dialog#nb-pop a.team-link, dialog#nb-pop a[href^='#/team']").first.click(); pg.wait_for_timeout(300)
+        assert pg.locator("dialog#nb-pop[open]").count() == 0 and "#/team/" in pg.url, "a team link closes the pop-up"
         pg.goto(url + "#/team/" + champ); pg.wait_for_timeout(400)
         pg.screenshot(path=f"{OUT}/11-team.png", full_page=True)
         pg.click("[data-ttab=history]"); pg.wait_for_timeout(250)

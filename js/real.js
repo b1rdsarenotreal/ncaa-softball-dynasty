@@ -6,8 +6,8 @@
 // entered by the commissioner. After the last real season, the app builds
 // its own schedules and ratings develop as usual.
 
-import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261222011804';
-import { blankGame } from './schedule.js?v=20261222011804';
+import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261222114245';
+import { blankGame } from './schedule.js?v=20261222114245';
 import S2021 from './real/2021.js';
 import S2022 from './real/2022.js';
 import S2023 from './real/2023.js';

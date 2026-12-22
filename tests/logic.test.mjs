@@ -706,6 +706,23 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   const sets = {}; for (const g of reg.filter(g => g.series)) (sets[g.series] ||= []).push(g);
   assert.ok(Object.values(sets).every(l => l.length >= 2 && l.every(g => g.home === l[0].home && g.away === l[0].away && g.week === l[0].week)), 'series are one pairing in one week');
   assert.equal(realDate(r1, 1, 'Thu'), 'Feb 11', '2021 opened on Thursday, Feb. 11');
+  // Neutral-site games keep their park and city; a week's neutral games in
+  // one city with three or more teams are an event, named for its host.
+  { const { gameVenue } = await import('../js/postseason.js');
+    const neutral = reg.filter(g => g.neutral), withV = neutral.filter(g => g.venue);
+    assert.ok(withV.length > neutral.length * 0.6, `most neutral games have a venue (${withV.length} of ${neutral.length})`);
+    assert.ok(withV.every(g => g.venue.stadium && /, /.test(g.venue.city)), 'venue: park and "City, St."');
+    const g0 = withV[0]; assert.deepEqual(gameVenue(r1, g0), { host: null, stadium: g0.venue.stadium, city: g0.venue.city });
+    const evs = {}; for (const g of reg.filter(g => g.tourney)) (evs[g.tourney] ||= []).push(g);
+    assert.ok(Object.keys(evs).length > 50, 'early-season events');
+    for (const gs of Object.values(evs)) {
+      assert.equal(new Set(gs.map(g => g.week)).size, 1, 'an event is one week');
+      assert.ok(new Set(gs.flatMap(g => [g.home, g.away])).size >= 3, 'an event has 3+ teams');
+      assert.equal(new Set(gs.map(g => g.label)).size, 1);
+      assert.equal(new Set(gs.map(g => gameVenue(r1, g).city)).size, 1, `${gs[0].label}: one city`);
+    }
+    const asu = Object.values(evs).find(gs => gs[0].label === 'Arizona State tournament');
+    assert.ok(asu && asu.some(g => !g.neutral && g.home === 'Arizona State'), 'a hosted event includes the host\'s home games'); }
   // Real conference tournament formats
   assert.equal(r1.settings.confTourney['Big Ten'], 0, 'no Big Ten tournament in 2021');
   assert.equal(r1.settings.confTourney['Pac-12'], 0, 'no Pac-12 tournament in 2021');

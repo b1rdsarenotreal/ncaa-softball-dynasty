@@ -6,8 +6,8 @@
 // entered by the commissioner. After the last real season, the app builds
 // its own schedules and ratings develop as usual.
 
-import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261221234601';
-import { blankGame } from './schedule.js?v=20261221234601';
+import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261222001750';
+import { blankGame } from './schedule.js?v=20261222001750';
 import S2021 from './real/2021.js';
 import S2022 from './real/2022.js';
 import S2023 from './real/2023.js';
@@ -68,7 +68,7 @@ export function realSchedule(season) {
   const pairs = new Map(); // "week|home|away" -> games
   for (const rec of R.games.split(';')) {
     if (!rec) continue;
-    const [w, day, hi, ai, f] = rec.split(',');
+    const [w, day, hi, ai, f, vi, ei] = rec.split(',');
     const home = names[+hi], away = names[+ai];
     if (!teams[home] || !teams[away]) continue;
     const week = +w, flags = +f;
@@ -76,6 +76,11 @@ export function realSchedule(season) {
       week, day, order: ORDER[day], home, away, neutral: !!(flags & 1),
       confGame: !!(flags & 2) && teams[home].conference === teams[away].conference,
     });
+    // Where a neutral-site game was played, and the early-season event it
+    // belonged to (a week's neutral-site games in one city).
+    const v = vi !== undefined && vi !== '' ? R.venues?.[+vi] : null;
+    if (v) g.venue = { stadium: v[0], city: v[1] };
+    if (ei !== undefined && ei !== '' && R.events?.[+ei]) { g.tourney = `${season.year}-e${ei}`; g.label = R.events[+ei]; }
     games.push(g);
     const k = `${week}|${home}|${away}`;
     if (!pairs.has(k)) pairs.set(k, []);

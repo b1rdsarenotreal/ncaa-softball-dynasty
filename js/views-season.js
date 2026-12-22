@@ -1,15 +1,15 @@
 // Season pages: home, schedule, standings, rankings and postseason.
 
-import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg, teamHref, plateBadge, wsShort } from './ui.js?v=20261221234601';
-import { isFinal, winnerOf, records, rpi, rating, indexName, usesNpi, NPI_DIALS, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts, isIndependent, INDEPENDENT } from './standings.js?v=20261221234601';
-import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle, votersOf, addRandomVoter, removeVoter } from './polls.js?v=20261221234601';
-import { ovr } from './sim.js?v=20261221234601';
-import { simGames, addGame, weekName } from './league.js?v=20261221234601';
-import { CONF_FORMATS, confFormatName, confKind } from './postseason.js?v=20261221234601';
-import { COMMITTEE_TIERS, COMMITTEE_SHORT, committeeSheet, compareTeams, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, fieldSize, wsTeams, formatSummary, shownSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261221234601';
-import { fmtPct, hashStr } from './util.js?v=20261221234601';
-import { DAY_ORDER, CONF_WEEKENDS, applyConfWeekend } from './schedule.js?v=20261221234601';
-import { realDate } from './real.js?v=20261221234601';
+import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg, teamHref, plateBadge, wsShort } from './ui.js?v=20261222001750';
+import { isFinal, winnerOf, records, rpi, rating, indexName, usesNpi, NPI_DIALS, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts, isIndependent, INDEPENDENT } from './standings.js?v=20261222001750';
+import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle, votersOf, addRandomVoter, removeVoter } from './polls.js?v=20261222001750';
+import { ovr } from './sim.js?v=20261222001750';
+import { simGames, addGame, weekName } from './league.js?v=20261222001750';
+import { CONF_FORMATS, confFormatName, confKind } from './postseason.js?v=20261222001750';
+import { COMMITTEE_TIERS, COMMITTEE_SHORT, committeeSheet, compareTeams, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, fieldSize, wsTeams, formatSummary, shownSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261222001750';
+import { fmtPct, hashStr } from './util.js?v=20261222001750';
+import { DAY_ORDER, CONF_WEEKENDS, applyConfWeekend } from './schedule.js?v=20261222001750';
+import { realDate } from './real.js?v=20261222001750';
 
 // " at Easton Stadium, Los Angeles, Calif." for a host school with a home field.
 const atField = (s, school) => { const t = s.teams[school]; const f = [t?.stadium, t?.city].filter(Boolean).join(', '); return f ? ` at ${esc(f)}` : ''; };
@@ -79,6 +79,19 @@ export function renderHome() {
 // closed. Order: wins, then fewest losses, head-to-head between two tied
 // teams, run differential, runs allowed. The leader is marked as champion once
 // every game of the event is final.
+// Where and when an event was played. Generated events are round robins at
+// a host; real ones say where they were played and on which days.
+const DAY_FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+function where(gs, host) {
+  const s = S();
+  if (!gs.some(g => g.venue)) return `Hosted by ${esc(host)}${atField(s, host)} · round robin, Thursday–Sunday`;
+  const days = [...new Set([...gs].sort((a, b) => a.order - b.order).map(g => g.day))];
+  const when = days.length > 1 ? `${DAY_FULL[days[0]]}–${DAY_FULL[days[days.length - 1]]}` : DAY_FULL[days[0]] || '';
+  const v = gs.find(g => g.venue)?.venue;
+  const at = host ? `Hosted by ${esc(host)}${atField(s, host)}` : `At ${esc([v?.stadium, v?.city].filter(Boolean).join(', '))}`;
+  return `${at}${when ? ` · ${when}` : ''}`;
+}
+
 function tourneyStandings(s, weekGames) {
   const ids = [...new Set(weekGames.filter(g => g.tourney).map(g => g.tourney))];
   if (!ids.length) return '';
@@ -86,7 +99,8 @@ function tourneyStandings(s, weekGames) {
   const weekRanks = cache.ranksAt(weekGames.find(g => g.tourney).week);
   const tables = ids.map(id => {
     const gs = weekGames.filter(g => g.tourney === id);
-    const host = gs.find(g => !g.neutral)?.home || gs[0].site || gs[0].home;
+    const real = gs.some(g => g.venue);
+    const host = gs.find(g => !g.neutral)?.home || gs[0].site || (real ? null : gs[0].home);
     const rows = {};
     for (const t of new Set(gs.flatMap(g => [g.home, g.away]))) rows[t] = { t, w: 0, l: 0, rs: 0, ra: 0 };
     for (const g of gs.filter(isFinal)) {
@@ -102,7 +116,7 @@ function tourneyStandings(s, weekGames) {
     });
     const done = gs.every(isFinal), played = gs.filter(isFinal).length;
     return `<div class="tst"><div class="row tst-head"><b>${esc(gs[0].label)}</b><span class="spacer"></span><span class="muted small">${done ? `Champion: ${esc(list[0].t)}` : `${played} of ${gs.length} games played`}</span></div>
-      <div class="muted small" style="margin-bottom:4px">Hosted by ${esc(host)}${atField(S(), host)} · round robin, Thursday–Sunday</div>
+      <div class="muted small" style="margin-bottom:4px">${where(gs, host)}</div>
       <table class="tst-table"><thead><tr><th></th><th>Team</th><th class="num">W-L</th><th class="num">RS</th><th class="num">RA</th><th class="num">Diff</th></tr></thead>
       <tbody>${list.map((x, i) => `<tr class="${done && i === 0 ? 'tst-champ' : ''}"><td class="num muted">${i + 1}</td><td>${team(x.t, { size: 16, ranks: weekRanks })}</td><td class="num"><b>${x.w}-${x.l}</b></td><td class="num">${x.rs}</td><td class="num">${x.ra}</td><td class="num ${x.rs - x.ra > 0 ? 'good' : x.rs - x.ra < 0 ? 'bad' : ''}">${x.rs - x.ra > 0 ? '+' : ''}${x.rs - x.ra}</td></tr>`).join('')}</tbody></table></div>`;
   });

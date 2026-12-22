@@ -23,6 +23,8 @@ Each season file has:
 import collections, datetime as dt, json, math, os, sys
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from venues import Venues, events  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # One name per conference across the years (renames keep their history).
@@ -136,7 +138,15 @@ def detect_tourneys(games, conf_of, year):
     return res, ids
 
 
-def build(raw, year, names):
+def site_table(names):
+    """Home fields from data/sites.txt: {pear name: place} and {(place, stadium)}."""
+    rows = [l.rstrip('\n').split('|') for l in open(os.path.join(ROOT, 'data', 'sites.txt'), encoding='utf-8') if l.strip()]
+    by_school = {r[0]: r for r in rows}
+    home = {pear: by_school[app][2] for pear, app in names.items() if app in by_school}
+    return home, {(r[2], r[1]) for r in rows if r[1]}
+
+
+def build(raw, year, names, V=None, home_city=None):
     sched = load(raw, 'schedule', year)['games']
     stats = {x['Team']: x for x in load(raw, 'team-stats', year)['teams']}
     listed = set(load(raw, 'teams', year)['teams'])
@@ -197,9 +207,13 @@ def build(raw, year, names):
     rows.sort(key=lambda r: (r[1], r[0]))
     pos = {r[0]: j for j, r in enumerate(rows)}
 
-    # Games, packed: week, day, home, away, flags (1 neutral, 2 conference).
+    # Games, packed: week, day, home, away, flags (1 neutral, 2 conference),
+    # then for neutral-site games the venue (index into venues) and for
+    # early-season events the event (index into events).
     flag_conf = any('is_conference_game' in g for g in sched)
     packed, series = [], {}
+    ev_of = events(reg, week_of, V, home_city or {}, lambda t: names[t]) if V else {}
+    venues, vidx, evs, eidx = [], {}, [], {}
     for g in sorted(reg, key=lambda g: (g['Date'], g['game_id'])):
         dd = dt.date.fromisoformat(g['Date'])
         day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dd.weekday()]
@@ -208,13 +222,23 @@ def build(raw, year, names):
             conf = bool(g['is_conference_game']) and same
         else:  # 2025 has no flag: conference rivals at a school's field
             conf = same and not g['neutral']
-        packed.append([week_of(g), day, pos[names[g['home_team']]], pos[names[g['away_team']]], (1 if g['neutral'] else 0) | (2 if conf else 0)])
+        v = e = ''
+        if g['neutral'] and V:
+            pv = V.of(g)
+            if pv and pv[0]:
+                if pv not in vidx: vidx[pv] = len(venues); venues.append(list(pv))
+                v = vidx[pv]
+        if g['game_id'] in ev_of:
+            ek, name = ev_of[g['game_id']]
+            if ek not in eidx: eidx[ek] = len(evs); evs.append(name)
+            e = eidx[ek]
+        packed.append([week_of(g), day, pos[names[g['home_team']]], pos[names[g['away_team']]], (1 if g['neutral'] else 0) | (2 if conf else 0), v, e])
     tourneys = {c: v for c, v in tourneys.items() if any(conf_of[t] == c and t not in out_teams for t in teams)}
     tour = {CONF_NAMES.get(c, c): {'size': v['size'], 'kind': v['kind'], 'host': names.get(v['host']) if v['host'] else None} for c, v in tourneys.items()}
     confs = sorted({r[1] for r in rows})
     info = {
         'year': year, 'regWeeks': reg_weeks, 'opening': start.isoformat(),
-        'teams': rows, 'games': packed,
+        'teams': rows, 'games': packed, 'venues': venues, 'events': evs,
         'tourneys': {c: tour.get(c, {'size': 0}) for c in confs},
         'sitOut': sorted(names[t] for t in out_teams),
         'fit': {'homeEdgeRuns': round(float(home_edge), 3), 'winSlope': round(float(slope), 4), 'ovrPerRun': round(float(k), 3), 'games': len(d1), 'regularGames': len(reg)},
@@ -226,16 +250,20 @@ def write_js(info):
     os.makedirs(os.path.join(ROOT, 'js', 'real'), exist_ok=True)
     p = os.path.join(ROOT, 'js', 'real', f"{info['year']}.js")
     teams = ',\n'.join('  ' + json.dumps(r, ensure_ascii=False) for r in info['teams'])
-    games = ''.join(f"{w},{d},{h},{a},{f};" for w, d, h, a, f in info['games'])
+    games = ''.join((f"{w},{d},{h},{a},{f},{v},{e}" if v != '' or e != '' else f"{w},{d},{h},{a},{f}") + ';' for w, d, h, a, f, v, e in info['games'])
     with open(p, 'w', encoding='utf-8') as f:
         f.write(f"// The real {info['year']} season, built by tools/build_real_seasons.py from\n"
                 "// the PEAR Data API (pearatings.com). Teams: [school, conference, OFF, PIT,\n"
-                "// DEF]. Games: week,day,home,away,flags; (team = index into teams; flags:\n"
-                "// 1 neutral site, 2 conference game).\n")
+                "// DEF]. Games: week,day,home,away,flags[,venue,event]; (team = index into\n"
+                "// teams; flags: 1 neutral site, 2 conference game; venue = index into\n"
+                "// venues [park, city] for a neutral-site game; event = index into events,\n"
+                "// an early-season tournament: a week's neutral-site games in one city).\n")
         f.write(f"export default {{\n  year: {info['year']}, regWeeks: {info['regWeeks']}, opening: {json.dumps(info['opening'])},\n")
         f.write(f"  fit: {json.dumps(info['fit'])},\n")
         f.write(f"  sitOut: {json.dumps(info['sitOut'], ensure_ascii=False)},\n")
         f.write(f"  tourneys: {json.dumps(info['tourneys'], ensure_ascii=False)},\n")
+        f.write(f"  venues: {json.dumps(info['venues'], ensure_ascii=False)},\n")
+        f.write(f"  events: {json.dumps(info['events'], ensure_ascii=False)},\n")
         f.write(f"  teams: [\n{teams},\n  ],\n  games: {json.dumps(games)},\n}};\n")
     return p
 
@@ -244,8 +272,10 @@ if __name__ == '__main__':
     raw = sys.argv[1]
     years = [int(y) for y in sys.argv[2:]] or list(range(2021, 2027))
     names = team_table()
+    home_city, sites = site_table(names)
+    V = Venues([load(raw, 'schedule', y)['games'] for y in range(2021, 2027) if os.path.exists(os.path.join(raw, f'schedule-{y}.json'))], sites)
     for y in years:
-        info = build(raw, y, names)
+        info = build(raw, y, names, V, home_city)
         p = write_js(info)
         ovr = sorted(0.4 * r[2] + 0.4 * r[3] + 0.2 * r[4] for r in info['teams'])
         print(y, os.path.relpath(p, ROOT), len(info['teams']), 'teams', info['fit'], 'regWeeks', info['regWeeks'],

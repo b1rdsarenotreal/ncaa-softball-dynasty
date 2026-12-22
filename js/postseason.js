@@ -12,10 +12,10 @@
 //     bracket winners).
 // The format is locked into the season when the field is announced.
 
-import { blankGame, DAY_ORDER } from './schedule.js?v=20261221234601';
-import { records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants } from './standings.js?v=20261221234601';
-import { generatePoll } from './polls.js?v=20261221234601';
-import { hashStr } from './util.js?v=20261221234601';
+import { blankGame, DAY_ORDER } from './schedule.js?v=20261222001750';
+import { records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants } from './standings.js?v=20261222001750';
+import { generatePoll } from './polls.js?v=20261222001750';
+import { hashStr } from './util.js?v=20261222001750';
 
 // ---------- tournament format ----------
 
@@ -563,6 +563,8 @@ export function mcwsVenue(season) {
 // host's field, even when the host isn't playing in it.
 export function gameVenue(season, g) {
   if (g.type === 'mcws') { const v = mcwsVenue(season); return { host: null, stadium: v.stadium, city: v.city }; }
+  // A real neutral-site game keeps the park it was played at.
+  if (g.venue && g.type === 'regular') return { host: g.site || null, stadium: g.venue.stadium || '', city: g.venue.city || '' };
   const host = g.site || (g.neutral ? (['conf', 'regional', 'super'].includes(g.type) ? allEvents(season).find(ev => ev.id === g.event)?.host : null) : g.home) || null;
   const t = host ? season.teams[host] : null;
   return { host, stadium: t?.stadium || '', city: t?.city || '' };

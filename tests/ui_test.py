@@ -192,29 +192,25 @@ try:
         pg.locator(".job", has_text="Mercer").locator("[data-hire]").click(); pg.wait_for_selector("#hm-new")
         pg.click("#hm-new"); pg.wait_for_selector("#cn-name")
         pg.fill("#cn-name", "Sam Newman"); pg.click("#cn-save"); pg.wait_for_timeout(300)
-        # Rating points: one more point on Nevada's offense puts it one over budget
+        # 2022 is a real season: no rating points, ratings from the real season, still editable
+        assert "is a real season" in pg.locator(".hint").first.inner_text(), "offseason explains the real season"
         row = pg.locator(".off-table tr", has_text="Nevada").first
-        before = row.locator(".pts-cell").inner_text()
+        assert row.locator("td").nth(2).inner_text().strip() == "Real", "ratings come from the real season"
+        off0 = int(row.locator("input[data-drate='off']").input_value())
         row.scroll_into_view_if_needed(); y0 = pg.evaluate("scrollY")
         row.locator("[data-step='1'][data-k='off']").click(); pg.wait_for_timeout(200)
         assert pg.evaluate("scrollY") == y0, "page stays put after +"
         row = pg.locator(".off-table tr", has_text="Nevada").first
-        assert row.locator(".pts-cell").inner_text() != before, "points left updates"
+        assert int(row.locator("input[data-drate='off']").input_value()) == min(99, off0 + 1), "commissioner can still change ratings"
         assert pg.evaluate("Math.max(...[...document.querySelectorAll('.off-conf .table-wrap')].map(w => w.scrollWidth - w.clientWidth))") <= 1, "offseason tables fit without sideways scrolling"
-        if row.locator("[data-auto]").count():
-            row.locator("[data-auto]").click(); pg.wait_for_timeout(200)
-            row = pg.locator(".off-table tr", has_text="Nevada").first
-            assert "all placed" in row.locator(".pts-cell").inner_text(), "Auto places the rest"
-        row.locator("[data-clear]").click(); pg.wait_for_timeout(200)
-        row = pg.locator(".off-table tr", has_text="Nevada").first
-        assert row.locator(".pts-cell").inner_text().replace("Auto", "").replace("Reset", "").strip() == before.replace("Auto", "").replace("Reset", "").strip() or "to place" in row.locator(".pts-cell").inner_text() or "to take off" in row.locator(".pts-cell").inner_text(), "Reset"
+        assert "no regular-season games" in pg.content(), "an added team is flagged: real seasons use the real schedule"
         pg.screenshot(path=f"{OUT}/15b-offseason-realigned.png", full_page=True)
         pg.click("#o-start"); pg.wait_for_timeout(800)
         pg.goto(url + "#/standings"); pg.wait_for_timeout(300)
         assert "Summit" in pg.content() and "Le Moyne" in pg.content()
         pg.goto(url + "#/team/San Diego State"); pg.wait_for_timeout(300)
         assert "Chris Kuhlmeyer" in pg.content()
-        pg.screenshot(path=f"{OUT}/16c-team-2027.png", full_page=True)
+        pg.screenshot(path=f"{OUT}/16c-team-2022.png", full_page=True)
         pg.click("[data-ttab=history]"); pg.wait_for_timeout(250)
         pg.screenshot(path=f"{OUT}/16c2-team-history.png", full_page=True)
         pg.click("[data-ttab=season]"); pg.wait_for_timeout(150)
@@ -228,10 +224,10 @@ try:
         pg.screenshot(path=f"{OUT}/16e-coach-page.png", full_page=True)
         pg.goto(url + "#/home"); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{OUT}/16-new-season.png", full_page=True)
-        # 2027 runs 12 weeks with midweek doubleheaders / Tue-Wed sets
+        # 2022 is a real season: 14 weeks, the real schedule
         pg.goto(url + "#/schedule"); pg.wait_for_selector(".chip")
         chips = pg.evaluate("[...document.querySelectorAll('.chip[data-week]')].map(c => c.textContent.trim())")
-        assert chips[-1] == "Wk 12", chips
+        assert chips[-1] == "Wk 14", chips
         pg.click(".chip[data-week='3']"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{OUT}/16f-midweek.png")
         pg.click("#w-rest"); pg.wait_for_timeout(2500)
@@ -261,7 +257,7 @@ try:
         pg.screenshot(path=f"{OUT}/17-records.png", full_page=True)
         # reload keeps data
         pg.goto(url + "#/home"); pg.reload(); pg.wait_for_selector(".kpis")
-        assert "2027" in pg.locator("#season-picker").inner_text()
+        assert "2022" in pg.locator("#season-picker").inner_text()
         # Layout check: nothing overlapping or spilling out, at four widths
         CHECK = """() => {
           const out = [];

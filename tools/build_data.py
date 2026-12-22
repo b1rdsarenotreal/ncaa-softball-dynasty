@@ -32,7 +32,7 @@ CONFERENCES = {
     'Ohio Valley': ('OVC', '#0055A5'), 'Patriot League': ('PL', '#003865'), 'SEC': ('SEC', '#004B8D'),
     'Southern': ('SoCon', '#002855'), 'Southland': ('SLC', '#4B2E83'), 'Summit League': ('SUM', '#5A2D82'),
     'Sun Belt': ('SBC', '#002F6C'), 'SWAC': ('SWAC', '#00205B'), 'West Coast': ('WCC', '#B3261E'),
-    'Western Athletic': ('WAC', '#002F6C'),
+    'Western Athletic': ('WAC', '#002F6C'), 'Pac-12': ('P12', '#004B91'),
 }
 
 # Names the ESPN logo list may know a school by.
@@ -64,6 +64,7 @@ def main(csv_path, teams_path):
         if line.strip():
             k, school, abbr, mascot, color, alt, coach = line.rstrip('\n').split('|')
             info[k] = (school, abbr, mascot, color, alt, coach)
+    all_info = sorted(info.values())
 
     elo = [float(r['ELO']) for r in rows]
     zt, _, _ = z([float(r['TSR']) for r in rows])
@@ -86,12 +87,13 @@ def main(csv_path, teams_path):
         teams.append([school, conf, abbr, mascot, color, alt, off, pit, df, coach])
 
     teams.sort(key=lambda t: (t[1], t[0]))
-    out = ['// Starting league: the 300 NCAA Division I softball programs in the ratings',
-           '// file, their 2026 conferences and head coaches. Colors are each school\'s',
-           '// colors. OFF / PIT / DEF (40–99) come from the ratings file (ELO, TSR and',
-           '// PCR); see tools/build_data.py. Everything is editable in the app.',
-           '', 'export const START_YEAR = 2026;', '', 'export const CONFERENCES = {']
-    for c in sorted({t[1] for t in teams}):
+    out = ['// League data. The dynasty starts with the real 2021 season (js/real/); this',
+           '// file has every school\'s name, abbreviation, mascot, colors and head coach,',
+           '// and the conferences. T is a 300-team league with 2026 conferences and',
+           '// ratings from the ratings file (ELO, TSR and PCR), used for leagues that',
+           '// don\'t follow the real seasons. Built by tools/build_data.py.',
+           '', 'export const START_YEAR = 2021;', '', 'export const CONFERENCES = {']
+    for c in sorted(CONFERENCES):
         ab, col = CONFERENCES[c]
         out.append(f'  {json.dumps(c)}: {{ abbr: {json.dumps(ab)}, color: {json.dumps(col)} }},')
     out += ['};', '', '// [school, conference, abbr, mascot, color, altColor, OFF, PIT, DEF]', 'const T = [']
@@ -99,9 +101,12 @@ def main(csv_path, teams_path):
         out.append('  [' + ', '.join(json.dumps(x, ensure_ascii=False) for x in t[:9]) + '],')
     out += ['];', '', '// Names the logo list may know a school by.',
             'export const LOGO_ALIASES = ' + json.dumps(LOGO_ALIASES, ensure_ascii=False) + ';', '',
-            '// Head coaches for the 2026 season (editable in the app).', 'export const COACHES = {']
-    for t in sorted(teams):
-        out.append(f'  {json.dumps(t[0], ensure_ascii=False)}: {json.dumps(t[9], ensure_ascii=False)},')
+            '// Every school: [abbr, mascot, color, altColor].', 'export const TEAM_INFO = {']
+    for school, abbr, mascot, color, alt, coach in all_info:
+        out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps([abbr, mascot, color, alt], ensure_ascii=False)},')
+    out += ['};', '', '// Head coaches (2026; editable in the app).', 'export const COACHES = {']
+    for school, abbr, mascot, color, alt, coach in all_info:
+        out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps(coach, ensure_ascii=False)},')
     out.append('};')
     return '\n'.join(out) + '\n'
 

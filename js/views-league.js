@@ -1,17 +1,18 @@
 // League pages: teams, team profiles, conferences, history, settings.
 
-import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, flushSave, cache, team, teamInfo, logoImg, teamOptions, teamHref, confLogo, confHref, confInfo, confColor, imageFileToDataUrl, readableOn, openGame, resultText } from './ui.js?v=20261014163557';
-import { isFinal, winnerOf, records, rpi, confStandings, regSeasonChamp, regSeasonChamps } from './standings.js?v=20261014163557';
-import { ovr } from './sim.js?v=20261014163557';
-import { latestPoll, pollRankMap, pollSizeOf, POLL_SIZES, DEFAULT_POLL_SIZE } from './polls.js?v=20261014163557';
-import { addTeam, removeTeam, renameTeam, addConference, renameConference, deleteConference, rebuildSchedule, startNextSeason, weekName, newLeague, beginOffseason, draftRemoveTeam, draftRestoreTeam, draftWarnings, coachName, coachSchool, hireCoach, newCoach, availableCoaches, backfillHitsErrors, placeRemaining, clearPoints, pointsLeft, migrateLeague } from './league.js?v=20261014163557';
-import { hotSeat, HEAT } from './hotseat.js?v=20261014163557';
-import { setRating } from './ratings.js?v=20261014163557';
-import { confFormatName, postseasonFinish, postseasonDetail, wsTeams, postWeeks, regWeeksOf, ncaaConfig, ncaaProblems, fieldSize, hasSupers, formatSummary, proposeField, DEFAULT_NCAA } from './postseason.js?v=20261014163557';
-import { MIDWEEK, DEFAULT_REG_WEEKS } from './schedule.js?v=20261014163557';
-import { exportLeague, clearLeague } from './store.js?v=20261014163557';
-import { clamp, fmtPct } from './util.js?v=20261014163557';
-import { recordBook, teamPollHistory, headToHead } from './records.js?v=20261014163557';
+import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, flushSave, cache, team, teamInfo, logoImg, teamOptions, teamHref, confLogo, confHref, confInfo, confColor, imageFileToDataUrl, readableOn, openGame, resultText } from './ui.js?v=20261221222130';
+import { isRealYear, REAL_YEARS } from './real.js?v=20261221222130';
+import { isFinal, winnerOf, records, rpi, confStandings, regSeasonChamp, regSeasonChamps } from './standings.js?v=20261221222130';
+import { ovr } from './sim.js?v=20261221222130';
+import { latestPoll, pollRankMap, pollSizeOf, POLL_SIZES, DEFAULT_POLL_SIZE } from './polls.js?v=20261221222130';
+import { addTeam, removeTeam, renameTeam, addConference, renameConference, deleteConference, rebuildSchedule, startNextSeason, weekName, newLeague, beginOffseason, draftRemoveTeam, draftRestoreTeam, draftWarnings, coachName, coachSchool, hireCoach, newCoach, availableCoaches, backfillHitsErrors, placeRemaining, clearPoints, pointsLeft, migrateLeague } from './league.js?v=20261221222130';
+import { hotSeat, HEAT } from './hotseat.js?v=20261221222130';
+import { setRating } from './ratings.js?v=20261221222130';
+import { confFormatName, postseasonFinish, postseasonDetail, wsTeams, postWeeks, regWeeksOf, ncaaConfig, ncaaProblems, fieldSize, hasSupers, formatSummary, proposeField, DEFAULT_NCAA } from './postseason.js?v=20261221222130';
+import { MIDWEEK, DEFAULT_REG_WEEKS } from './schedule.js?v=20261221222130';
+import { exportLeague, clearLeague } from './store.js?v=20261221222130';
+import { clamp, fmtPct } from './util.js?v=20261221222130';
+import { recordBook, teamPollHistory, headToHead } from './records.js?v=20261221222130';
 
 const ui = { confFilter: '', ncaaDraft: null, teamSort: { k: 'ovr', dir: -1 }, coachSort: { k: 'now', dir: -1 }, teamTab: 'season', h2hSort: { k: 'g', dir: -1 }, h2hFilter: 'all' };
 
@@ -212,7 +213,7 @@ export function renderOffseason() {
     return `<td class="num"><span class="rstep"><button class="btn sm" data-step="-1" data-k="${k}" data-team="${esc(t.school)}" aria-label="Lower ${k.toUpperCase()}">−</button><input type="number" min="40" max="99" class="rin" data-drate="${k}" data-team="${esc(t.school)}" value="${t[k]}" aria-label="${esc(t.school)} ${k.toUpperCase()}"><button class="btn sm" data-step="1" data-k="${k}" data-team="${esc(t.school)}" aria-label="Raise ${k.toUpperCase()}">+</button></span><span class="delta ${x > 0 ? 'good' : x < 0 ? 'bad' : ''}" data-delta="${k}">${x ? (x > 0 ? '+' : '') + x : ''}</span></td>`;
   };
   const pointsCell = t => {
-    if (!t.dev) return '<td class="num muted small">New</td>';
+    if (!t.dev) return d.real ? `<td class="num muted small" title="Ratings from the real ${d.year} season">${prev[t.school] ? 'Real' : 'New'}</td>` : '<td class="num muted small">New</td>';
     const left = pointsLeft(t), p = t.dev.pts;
     // For negative points, "left" counts down toward zero as ratings are lowered.
     const label = left === 0 ? 'all placed' : Math.sign(left) === Math.sign(p) && p !== 0 ? `${Math.abs(left)} ${p < 0 ? 'to take off' : 'to place'}` : `${Math.abs(left)} over`;
@@ -279,7 +280,7 @@ export function renderOffseason() {
   app.innerHTML = `
     <div class="section-head"><h1>${d.year} Offseason</h1><span class="muted">${teams.length} teams in ${new Set(teams.map(t => t.conference)).size} conferences</span><span class="spacer"></span>
       <button class="btn" id="o-conf">+ Add conference</button><button class="btn" id="o-team">+ Add team</button><button class="btn primary" id="o-start">Start the ${d.year} season</button></div>
-    <div class="hint">Set up the ${d.year} season. Each team earned <b>rating points</b> from last season (a winning record and a deep postseason run earn more; teams near the top lose some to graduation; plus some luck). The <b>Points</b> column shows what each team has to place: use − and + on OFF, PIT and DEF to put them where they make sense (a team with negative points takes them off). <b>Auto</b> places a team's remaining points at random, and <b>Reset</b> undoes its placements. Move teams with the <b>Conference</b> menus, add teams or conferences, and run the coaching carousel. Nothing is scheduled until you start the season.</div>
+    <div class="hint">${d.real ? `Set up the ${d.year} season. <b>${d.year} is a real season:</b> the teams, conferences and schedule are the real ones, and each team's OFF, PIT and DEF come from how it really played in ${d.year} (no rating points this offseason). Coaches stay with their schools. Run the coaching carousel, change ratings or move teams if you like, but the schedule follows the real one: a team you add has no games, and a team you move keeps its real opponents. Nothing is scheduled until you start the season.` : `Set up the ${d.year} season. Each team earned <b>rating points</b> from last season (a winning record and a deep postseason run earn more; teams near the top lose some to graduation; plus some luck). The <b>Points</b> column shows what each team has to place: use − and + on OFF, PIT and DEF to put them where they make sense (a team with negative points takes them off). <b>Auto</b> places a team's remaining points at random, and <b>Reset</b> undoes its placements. Move teams with the <b>Conference</b> menus, add teams or conferences, and run the coaching carousel. Nothing is scheduled until you start the season.`}</div>
     ${warnings.length ? `<div class="hint warn" style="margin-top:10px">${warnings.map(esc).join('<br>')}</div>` : ''}
     ${removed.length ? `<div class="card" style="margin-top:14px"><b>Leaving the dynasty:</b> ${removed.map(t => `<span class="chip-static">${esc(t)} <button class="btn sm" data-restore="${esc(t)}">Bring back</button></span>`).join(' ')}</div>` : ''}
     <div style="margin-top:14px">${carousel}</div>
@@ -869,6 +870,7 @@ export function renderSettings() {
         <p class="small muted">${canRebuild ? 'Makes a new regular-season schedule from the current teams and conferences.' : 'Locked: regular-season games have been played.'}</p>
       </div>
       <div class="card stack"><h2>Schedule format</h2>
+        ${cur.real || isRealYear(cur.year + 1) ? `<p class="small muted">Through ${REAL_YEARS[REAL_YEARS.length - 1]} the dynasty plays the real schedules, conferences and conference tournament formats. These settings apply from ${REAL_YEARS[REAL_YEARS.length - 1] + 1} on.</p>` : ''}
         <label class="field">Regular-season weeks <input type="number" id="s-weeks" min="8" max="16" value="${cs.regWeeks ?? DEFAULT_REG_WEEKS}"></label>
         <label class="field">Midweek games <select id="s-mid">${Object.entries(MIDWEEK).map(([k, l]) => `<option value="${k}" ${(cs.midweek ?? 'mixed') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="field">Midweek games start in <select id="s-midstart">${Array.from({ length: 6 }, (_, i) => i + 1).map(w => `<option value="${w}" ${(cs.midweekStart ?? 4) === w ? 'selected' : ''}>Week ${w}</option>`).join('')}</select></label>

@@ -1,14 +1,15 @@
 // League (dynasty) lifecycle: creating the league, saving results,
 // simulating, adding teams and conferences, and rolling into new seasons.
 
-import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam } from './data.js?v=20261014163557';
-import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor } from './schedule.js?v=20261014163557';
-import { simulateGame, estimateHitsErrors } from './sim.js?v=20261014163557';
-import { generatePoll, releaseDuePolls } from './polls.js?v=20261014163557';
-import { replayRatings, ensureBase } from './ratings.js?v=20261014163557';
-import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish } from './postseason.js?v=20261014163557';
-import { isFinal, records } from './standings.js?v=20261014163557';
-import { rng, normal, clamp, hashStr } from './util.js?v=20261014163557';
+import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam } from './data.js?v=20261221222130';
+import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor } from './schedule.js?v=20261221222130';
+import { simulateGame, estimateHitsErrors } from './sim.js?v=20261221222130';
+import { generatePoll, releaseDuePolls } from './polls.js?v=20261221222130';
+import { replayRatings, ensureBase } from './ratings.js?v=20261221222130';
+import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish } from './postseason.js?v=20261221222130';
+import { isFinal, records } from './standings.js?v=20261221222130';
+import { REAL, isRealYear, realTeams, realSchedule, applyRealSettings, ensureRealConferences } from './real.js?v=20261221222130';
+import { rng, normal, clamp, hashStr } from './util.js?v=20261221222130';
 
 export const SCHEMA_VERSION = 4;
 
@@ -24,12 +25,39 @@ export function newSeason(year, teams, settings = defaultSettings(), prev = null
     year, teams, games: [], polls: {}, post: {}, phase: 'regular', nextId: 1,
     settings: JSON.parse(JSON.stringify(settings)), overrides: { regChamps: {}, autoBids: {} }, carryPoll: null,
   };
-  season.games = generateSchedule(season, undefined, prev);
+  if (isRealYear(year)) {
+    // A real season: real teams' schedule, length and conference tournaments.
+    applyRealSettings(season);
+    season.games = realSchedule(season);
+  } else {
+    season.games = generateSchedule(season, undefined, prev);
+  }
   pickConfHosts(season, prev);
   return season;
 }
 
-export function newLeague({ name = 'NCAA Softball Dynasty', year = START_YEAR, teams = seedTeams(), conferences = CONFERENCES } = {}) {
+// Turn the coach names on new teams into coaches (people) in the league.
+export function attachCoaches(league, teams) {
+  for (const t of Object.values(teams)) {
+    if (t.coach != null) { if (!t.coachId && t.coach) t.coachId = newCoach(league, t.coach); delete t.coach; }
+    t.coachId ??= null;
+  }
+}
+
+// In a real season, conferences without teams that year are retired (they
+// come back if a later season has teams in them again).
+function syncRealConferences(league, teams) {
+  ensureRealConferences(league, teams);
+  const used = new Set(Object.values(teams).map(t => t.conference));
+  for (const [c, info] of Object.entries(league.conferences)) if (!used.has(c)) info.retired = true;
+}
+
+export function newLeague({ name = 'NCAA Softball Dynasty', year = START_YEAR, teams = isRealYear(year) ? realTeams(year) : seedTeams(), conferences = CONFERENCES } = {}) {
+  if (isRealYear(year)) {
+    // Only the conferences that exist that year.
+    const used = new Set(Object.values(teams).map(t => t.conference));
+    conferences = Object.fromEntries(Object.entries(conferences).filter(([c]) => used.has(c)));
+  }
   const season = newSeason(year, teams);
   season.polls[0] = generatePoll(season, 0);
   const league = {
@@ -253,7 +281,7 @@ export function deleteConference(league, season, name) {
 export function rebuildSchedule(season, prev = null) {
   if (season.games.some(g => g.type === 'regular' && isFinal(g))) throw new Error('Games have already been played this season.');
   season.games = season.games.filter(g => g.type !== 'regular');
-  season.games.push(...generateSchedule(season, hashStr(`${season.year}-${Date.now()}`), prev));
+  season.games.push(...(isRealYear(season.year) ? realSchedule(season) : generateSchedule(season, hashStr(`${season.year}-${Date.now()}`), prev)));
   season.polls = {};
   season.polls[0] = generatePoll(season, 0);
 }
@@ -333,7 +361,16 @@ export function beginOffseason(league) {
   const prev = currentSeason(league);
   if (prev.phase !== 'complete') throw new Error('Finish the season first.');
   if (!league.draft || league.draft.year !== prev.year + 1) {
-    league.draft = { year: prev.year + 1, teams: developTeams(prev.teams, prev.year + 1, prev.settings.development, prev), removed: {}, moves: [] };
+    const year = prev.year + 1;
+    if (isRealYear(year)) {
+      // Next season is a real one: its real teams, conferences and ratings.
+      const teams = realTeams(year, prev.teams);
+      attachCoaches(league, teams);
+      ensureRealConferences(league, teams);
+      league.draft = { year, teams, removed: {}, moves: [], real: true };
+    } else {
+      league.draft = { year, teams: developTeams(prev.teams, year, prev.settings.development, prev), removed: {}, moves: [] };
+    }
   }
   return league.draft;
 }
@@ -359,8 +396,15 @@ export function draftWarnings(league) {
   const out = [];
   const count = {};
   for (const t of Object.values(league.draft.teams)) count[t.conference] = (count[t.conference] || 0) + 1;
+  const real = isRealYear(league.draft.year);
+  if (real) {
+    const listed = new Set(REAL[league.draft.year].teams.map(r => r[0]));
+    const extra = Object.keys(league.draft.teams).filter(t => !listed.has(t)).sort();
+    if (extra.length) out.push(`${league.draft.year} uses the real schedule, so ${extra.join(', ')} ${extra.length === 1 ? 'has' : 'have'} no regular-season games.`);
+  }
   for (const [c, n] of Object.entries(count)) {
     if (n === 1) out.push(`${c} has only one team, so it has no conference games. It still gets an automatic bid.`);
+    if (real) continue;
     const R = currentSeason(league).settings.regWeeks ?? DEFAULT_REG_WEEKS;
     const rounds = n % 2 ? n : n - 1, fits = confWeeksFor(R, rounds);
     if (rounds > fits) out.push(`${c} has ${n} teams. Conference play is capped at ${fits} weeks, so each team plays about ${fits} of its ${n - 1} conference opponents (which ones changes every season).`);
@@ -374,7 +418,10 @@ export function draftWarnings(league) {
 export function startNextSeason(league) {
   const prev = currentSeason(league);
   const year = prev.year + 1;
-  const teams = league.draft?.year === year ? league.draft.teams : developTeams(prev.teams, year, prev.settings.development, prev, { spread: true });
+  const real = isRealYear(year);
+  const teams = league.draft?.year === year ? league.draft.teams
+    : real ? realTeams(year, prev.teams) : developTeams(prev.teams, year, prev.settings.development, prev, { spread: true });
+  if (real) { attachCoaches(league, teams); syncRealConferences(league, teams); }
   if (Object.keys(teams).length < 16) throw new Error('The NCAA field needs at least 16 teams.');
   const moves = league.draft?.moves || [];
   delete league.draft;

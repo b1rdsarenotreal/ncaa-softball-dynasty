@@ -7,7 +7,10 @@ import { bracketology, selectionBoard, setAtLarge, confirmField, mcwsPlaces, mcw
 import { records, rpi, confStandings, isFinal, regSeasonChamps, regSeasonChamp, quadrants } from '../js/standings.js';
 
 const t0 = Date.now();
-const league = newLeague();
+// Most tests use a generated league (a year with no real season), which
+// exercises the schedule builder. The real seasons are tested at the end.
+const GEN = 2040;
+const league = newLeague({ year: GEN });
 const s = currentSeason(league);
 assert.equal(Object.keys(s.teams).length, 300);
 
@@ -199,7 +202,7 @@ for (const ev of s.post.regionals) {
 
 // Changing a host rebuilds the games not yet played at the new site.
 {
-  const L2 = newLeague(), s2 = currentSeason(L2);
+  const L2 = newLeague({ year: GEN }), s2 = currentSeason(L2);
   simGames(s2, g => g.type === 'regular');
   const ev = s2.post.confT['Mountain West'];
   const other = Object.values(s2.teams).find(t => t.conference === 'Mountain West' && t.school !== ev.host && ev.seeds.includes(t.school)).school;
@@ -275,7 +278,7 @@ assert.ok(s.games.every(g => !g.pitching && !g.wp), 'no pitching stats');
 
 // Offseason: new conference, new team, realignment, a team leaves
 const d = beginOffseason(league);
-assert.equal(d.year, 2027);
+assert.equal(d.year, GEN + 1);
 addConference(league, 'Summit', { color: '#123456' });
 addTeam(league, d.teams, { school: 'Lindenwood', conference: 'Summit', coachName: 'Pat Casey' });
 // Coaching carousel: San Diego State hires Mercer's coach; Mercer hires a new one
@@ -308,7 +311,7 @@ assert.deepEqual(draftWarnings(league).filter(w => !/is capped at/.test(w)), [])
 }
 assert.ok(s.teams['Coppin State'], 'history keeps the team');
 const s2 = startNextSeason(league);
-assert.equal(s2.year, 2027);
+assert.equal(s2.year, GEN + 1);
 assert.ok(!league.draft);
 assert.ok(s2.teams['Lindenwood'] && !s2.teams['Coppin State']);
 assert.equal(s2.teams['Fresno State'].conference, 'West Coast');
@@ -336,7 +339,7 @@ renameTeam(league, s2, 'Utah', 'Utah Utes');
 assert.ok(s2.teams['Utah Utes']);
 simGames(s2, undefined, { autoLock: true });
 assert.equal(s2.phase, 'complete');
-console.log('2027 champion', s2.post.champion);
+console.log(`${GEN + 1} champion`, s2.post.champion);
 
 // Poll size from the settings
 s2.settings.pollSize = 20;
@@ -485,7 +488,7 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   assert.equal(confKind('playin', 4), 'double', 'play-in needs 5 or more teams');
   assert.equal(confKind('playin', 2), 'single');
   for (let run = 0; run < 3; run++) {
-    const Lp = newLeague(), sp = Lp.seasons[Lp.currentYear];
+    const Lp = newLeague({ year: GEN }), sp = Lp.seasons[Lp.currentYear];
     sp.settings.confFormat = { 'Mountain West': 'playin', 'Southern': 'playin', 'Big South': 'playin', 'West Coast': 'playin' };
     sp.settings.confTourney = { 'Mountain West': 8, 'Southern': 6, 'Big South': 5, 'West Coast': 7 };
     simGames(sp, g => g.type === 'regular' || g.type === 'conf');
@@ -509,7 +512,7 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
 }
 // Team histories: where each NCAA team's season ended
 { const { postseasonDetail } = await import('../js/postseason.js');
-  const Ld = newLeague(), sd = Ld.seasons[Ld.currentYear];
+  const Ld = newLeague({ year: GEN }), sd = Ld.seasons[Ld.currentYear];
   simGames(sd, undefined, { autoLock: true });
   const ds = sd.post.field.map(f => [f.team, postseasonDetail(sd, f.team)]);
   for (const [t, d] of ds) {
@@ -527,7 +530,7 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   }
 // Hot seat: suggested firings after a season (suggestions only)
 { const { hotSeat } = await import('../js/hotseat.js');
-  const Lh = newLeague();
+  const Lh = newLeague({ year: GEN });
   simGames(Lh.seasons[Lh.currentYear], undefined, { autoLock: true });
   const first = hotSeat(Lh);
   assert.ok(first.every(x => x.level !== 'fire'), 'nobody is told to fire a first-year coach');
@@ -546,4 +549,59 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   assert.ok(hs.every(x => x.reasons.length || x.cool.length), 'every entry says why');
   assert.ok(!hs.some(x => x.school === sh.post.champion && x.level !== 'warm'), 'the national champion is safe');
   for (const x of hs) assert.equal(sh.teams[x.school].coachId, x.coachId); }
+// Real seasons: the dynasty starts in 2021 with the real teams, conferences,
+// schedule and conference tournaments, and each season through 2026 loads
+// the real ones. After that the app builds its own.
+{ const { REAL, REAL_YEARS, realDate } = await import('../js/real.js');
+  const { ovr } = await import('../js/sim.js');
+  assert.deepEqual(REAL_YEARS, [2021, 2022, 2023, 2024, 2025, 2026]);
+  const L = newLeague(), r1 = currentSeason(L);
+  assert.equal(r1.year, 2021); assert.ok(r1.real);
+  assert.equal(Object.keys(r1.teams).length, REAL[2021].teams.length);
+  assert.ok(!Object.values(r1.teams).some(t => t.conference === 'Ivy League'), 'the Ivy League sat out 2021');
+  assert.ok(!L.conferences['Ivy League'], 'only 2021 conferences');
+  assert.equal(r1.regWeeks, REAL[2021].regWeeks);
+  const reg = r1.games.filter(g => g.type === 'regular');
+  assert.equal(reg.length, REAL[2021].games.split(';').filter(Boolean).length, 'every real game is on the schedule');
+  assert.ok(reg.every(g => r1.teams[g.home] && r1.teams[g.away] && g.week >= 1 && g.week <= r1.regWeeks));
+  assert.ok(reg.every(g => !g.confGame || r1.teams[g.home].conference === r1.teams[g.away].conference), 'conference games are between rivals');
+  assert.ok(reg.some(g => g.neutral), 'neutral-site games');
+  const sets = {}; for (const g of reg.filter(g => g.series)) (sets[g.series] ||= []).push(g);
+  assert.ok(Object.values(sets).every(l => l.length >= 2 && l.every(g => g.home === l[0].home && g.away === l[0].away && g.week === l[0].week)), 'series are one pairing in one week');
+  assert.equal(realDate(r1, 1, 'Thu'), 'Feb 11', '2021 opened on Thursday, Feb. 11');
+  // Real conference tournament formats
+  assert.equal(r1.settings.confTourney['Big Ten'], 0, 'no Big Ten tournament in 2021');
+  assert.equal(r1.settings.confTourney['Pac-12'], 0, 'no Pac-12 tournament in 2021');
+  assert.equal(r1.settings.confTourney.SEC, 13); assert.equal(r1.settings.confFormat.SEC, 'single');
+  const best = Object.values(r1.teams).sort((a, b) => ovr(b) - ovr(a))[0].school;
+  assert.equal(best, 'Oklahoma', 'Oklahoma (the real 2021 champion) is the top-rated team');
+  const ouCoach = r1.teams.Oklahoma.coachId;
+  simGames(r1, undefined, { autoLock: true });
+  assert.equal(r1.phase, 'complete');
+  assert.ok(!r1.post.confT['Big Ten'] && r1.post.confT.SEC, 'tournaments follow the real formats');
+  assert.ok(r1.post.field.some(f => f.team === regSeasonChamp(r1, 'Big Ten')), 'Big Ten regular-season champion takes the automatic bid');
+  // 2022: the real teams come back with their real ratings, coaches carry over
+  const d = beginOffseason(L);
+  assert.ok(d.real && Object.values(d.teams).every(t => !t.dev), 'no development points before a real season');
+  assert.ok(d.teams.Princeton && d.teams.Princeton.coachId, 'the Ivy League returns in 2022, with coaches');
+  const r2 = startNextSeason(L);
+  assert.equal(r2.year, 2022); assert.ok(r2.real);
+  assert.equal(r2.teams.Oklahoma.coachId, ouCoach, 'coaches stay with their schools');
+  const row = REAL[2022].teams.find(t => t[0] === 'Texas');
+  assert.deepEqual([r2.teams.Texas.off, r2.teams.Texas.pit, r2.teams.Texas.def], row.slice(2), 'ratings come from the real 2022 season');
+  assert.ok(L.conferences['Ivy League'] && !L.conferences['Ivy League'].retired);
+  // Realignment: 2025 moves Texas and Oklahoma to the SEC and ends the Pac-12
+  let se = r2;
+  for (let y = 2023; y <= 2025; y++) se = startNextSeason(L);
+  assert.equal(se.year, 2025);
+  assert.equal(se.teams.Texas.conference, 'SEC'); assert.equal(se.teams.Oklahoma.conference, 'SEC');
+  assert.equal(se.teams.UCLA.conference, 'Big Ten');
+  assert.ok(L.conferences['Pac-12'].retired, 'the Pac-12 is gone in 2025');
+  // After the last real season, schedules are generated again
+  se = startNextSeason(L); assert.equal(se.year, 2026); assert.ok(se.real);
+  se = startNextSeason(L); assert.equal(se.year, 2027); assert.ok(!se.real, '2027 is the first generated season');
+  assert.equal(se.regWeeks, se.settings.regWeeks);
+  assert.ok(se.games.filter(g => g.type === 'regular').length > 7000, 'a full generated schedule');
+  console.log('real seasons: 2021 champion', r1.post.champion, '· 2021 teams', Object.keys(r1.teams).length, '· 2027 teams', Object.keys(se.teams).length);
+}
 console.log(`ok in ${Date.now() - t0} ms`);

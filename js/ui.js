@@ -1,16 +1,17 @@
 // Shared UI state and pieces used by every page: the league, saving,
 // team labels and logos, game cards, and the game editor.
 
-import { saveLeague } from './store.js?v=20261014163557';
-import { logoFor } from './logos.js?v=20261014163557';
-import { LOGO_ALIASES } from './data.js?v=20261014163557';
-import { ovr, winProbability } from './sim.js?v=20261014163557';
-import { records, isFinal, winnerOf } from './standings.js?v=20261014163557';
-import { latestPoll, pollRankMap } from './polls.js?v=20261014163557';
-import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261014163557';
-import { regWeeksOf, shownSeed, mcwsVenue } from './postseason.js?v=20261014163557';
-import { DAY_ORDER } from './schedule.js?v=20261014163557';
-import { esc } from './util.js?v=20261014163557';
+import { saveLeague } from './store.js?v=20261221222130';
+import { logoFor } from './logos.js?v=20261221222130';
+import { LOGO_ALIASES } from './data.js?v=20261221222130';
+import { ovr, winProbability } from './sim.js?v=20261221222130';
+import { records, isFinal, winnerOf } from './standings.js?v=20261221222130';
+import { latestPoll, pollRankMap } from './polls.js?v=20261221222130';
+import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261221222130';
+import { regWeeksOf, shownSeed, mcwsVenue } from './postseason.js?v=20261221222130';
+import { DAY_ORDER } from './schedule.js?v=20261221222130';
+import { realDate } from './real.js?v=20261221222130';
+import { esc } from './util.js?v=20261221222130';
 
 export { esc };
 export const ctx = { league: null, render: () => {} };
@@ -294,7 +295,7 @@ export function openGame(id, { isNew = false } = {}) {
   const cellVal = (arr, i) => (isFinal(g) && i < arr.length ? (arr[i] === null ? '' : arr[i]) : '');
 
   modal.innerHTML = `
-    <div class="modal-head"><h2>${esc(g.label || `${weekName(g.week, s)} · ${DAY_NAMES[g.day] || g.day}`)}</h2><button class="btn ghost" data-x>✕</button></div>
+    <div class="modal-head"><h2>${esc(g.label || `${weekName(g.week, s)} · ${DAY_NAMES[g.day] || g.day}${realDate(s, g.week, g.day) ? `, ${realDate(s, g.week, g.day)}` : ''}`)}</h2><button class="btn ghost" data-x>✕</button></div>
     <div class="modal-body stack">
       ${g.type === 'mcws' ? (v => `<div class="small muted venue-line">${esc(v.stadium)}${v.city ? ` · ${esc(v.city)}` : ''}</div>`)(mcwsVenue(s)) : ''}
       ${regular ? `<div class="row">

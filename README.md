@@ -1,14 +1,30 @@
 # NCAA Softball Dynasty
 
-A commissioner-style **college softball** dynasty for the real NCAA Division I: 300 programs in 31 conferences, with their 2026 head coaches. It plays like the real game: 7-inning line scores, weekend series, the RPI, a Top 25 poll, conference tournaments with automatic bids, a 64-team field in sixteen regionals, super regionals and the Women's College World Series (WCWS) in Oklahoma City. You have the final say on every result.
+A commissioner-style **college softball** dynasty for the real NCAA Division I. It starts with the **real 2021 season** and plays through **2026 on the real teams, conferences and schedules**, with ratings taken from how each team really played. You decide the results. After 2026 the dynasty carries on with its own schedules. It plays like the real game: 7-inning line scores, weekend series, the RPI, a Top 25 poll, conference tournaments with automatic bids, a 64-team field in sixteen regionals, super regionals and the Women's College World Series (WCWS) in Oklahoma City.
 
 It is a static site with no build step and no server, so it runs on GitHub Pages as-is. It runs the same engine as the [MCS Dynasty](https://github.com/b1rdsarenotreal/mcs-dyansty) and [SACAA Dynasty](https://github.com/b1rdsarenotreal/sacaa-dynasty) apps, with the real NCAA teams.
 
 ## The league
 
-The dynasty starts in **2026** with 300 teams in 31 conferences: ACC (15), ASUN (10), America East (6), American Athletic (10), Atlantic 10 (10), Big 12 (11), Big East (9), Big Sky (6), Big South (7), Big Ten (17), Big West (10), Coastal Athletic (11), Conference USA (12), Horizon League (9), Ivy League (8), MAAC (13), MEAC (8), Mid-American (11), Missouri Valley (11), Mountain West (10), Northeast (5), Ohio Valley (8), Patriot League (7), SEC (15), SWAC (12), Southern (8), Southland (9), Summit League (6), Sun Belt (12), West Coast (7), Western Athletic (7). Conferences are as of the 2026 season, so the July 2025 moves are in (Grand Canyon to the Mountain West, Seattle U to the West Coast, Delaware and Missouri State to Conference USA). Head coaches are the ones who led each program in 2026, from school and conference announcements (`data/teams.txt`). Every team has its school's colors and mascot. Teams, coaches, conferences, colors, logos and ratings can all be changed in the app.
+The dynasty starts in **2021**. Each season from 2021 through 2026 uses that year's real Division I field:
 
-The teams are the 300 programs in the ratings file the league was built from (`data/ratings.csv`). Schools moving up to Division I (Le Moyne, Lindenwood, Queens, West Georgia and others) aren't in it; add them on the Teams page if you want them.
+| Season | Teams | Conferences | Regular-season games | Conference tournaments |
+|---|---|---|---|---|
+| 2021 | 287 | 31 | 5,893 | 26 |
+| 2022 | 301 | 32 | 7,284 | 27 |
+| 2023 | 306 | 32 | 7,434 | 30 |
+| 2024 | 307 | 32 | 7,489 | 30 |
+| 2025 | 309 | 31 | 7,601 | 30 |
+| 2026 | 308 | 31 | 7,605 | 30 |
+
+- **Teams and conferences** are the real ones each year, so realignment happens on schedule: the Ivy League and Detroit Mercy sit out 2021 (they barely played), new Division I schools join in the years they did, Texas and Oklahoma move to the SEC in 2025, the Pac-12 schools scatter to the Big Ten, Big 12, ACC and West Coast, and the Pac-12 is gone (its history stays). Delaware, Missouri State, Grand Canyon and Seattle U change leagues in 2026. Colonial Athletic and Coastal Athletic are kept as one conference (**Coastal Athletic**), as are the Northeast/NEC and American Athletic/American.
+- **The schedule** is the real regular season: every game between two Division I teams, on its real day, home or away or at a neutral site, with conference games marked as they were. Weeks run Thursday to Wednesday, so a week's midweek games come after its weekend, and the schedule shows the real dates (for example **Thursday, Feb 11** to open 2021). Back-to-back games between the same two teams in a week are a series. Games against non-Division I teams and all real postseason games are left out.
+- **Conference tournaments** follow each year's real format: which conferences held one, how many teams they took, single or double elimination, and the host where a school hosted. Conferences without a tournament that year (for example the Big Ten and Pac-12 in 2021) give the automatic bid to the regular-season champion.
+- **Results are yours.** Real games are on the schedule, but their outcomes are simulated or entered by you, so your 2021 champion can differ from the real one and your dynasty's history goes its own way. Next season's teams and schedule are still the real ones.
+- **Head coaches** are each program's 2026 head coach for every season (a coach stays with the school unless you change it in the Offseason). Schools that left Division I before 2026 have the coach they had then: Hartford (Mairin Dudek) and La Salle (Sarah Prezioso, 2021).
+- **After 2026** the dynasty is on its own: the app builds each season's schedule from your conferences (Settings → Schedule format), and ratings develop through the offseason as in the other dynasty apps.
+
+The data comes from the [PEAR Data API](https://pearatings.com/api-docs) (pearatings.com). `tools/fetch_pear.sh` downloads a season (it needs an API key in `PEAR_API_KEY`; the key is never stored in the repo or used by the site) and `tools/build_real_seasons.py` turns it into `js/real/<year>.js`. The site itself only reads those files.
 
 ## Ratings
 
@@ -20,7 +36,7 @@ Every team has three ratings from 40 to 99:
 | **PIT** | Pitching |
 | **DEF** | Fielding: errors and turning batted balls into outs |
 
-**OVR = 40% OFF + 40% PIT + 20% DEF.** Starting ratings come from the ratings file (`data/ratings.csv`): each team's strength blends its ELO (50%), TSR (35%) and PCR (15%), and is turned into an overall rating so that a gap between two teams gives about the same win chance as the ELO gap (about 22 ELO points per rating point). That puts Oklahoma and Texas near 90 and the lowest teams in the mid 40s. The file has no hitting/pitching split, so each school's OFF, PIT and DEF lean a few points either way around its overall rating. `tools/build_data.py` rebuilds `js/data.js` from the two files. Edit any rating on the Teams page or a team's profile.
+**OVR = 40% OFF + 40% PIT + 20% DEF.** In the real seasons, every team's starting ratings come from its real games that year. An opponent-adjusted runs model (runs scored = average + home edge + the team's offense − the opponent's run prevention, fit to every Division I game of the season) gives each team an offense and a run-prevention number in runs per game. Their sum is turned into the overall rating so that a rating gap gives the same win chance it did in that season's real games (about 4 OVR points per run of strength), with the median team at 64. OFF and PIT lean toward whichever side carried the team (a slugging team has OFF above PIT), and DEF follows its fielding percentage. Each season loads its own real ratings, so there are no offseason rating points before 2027. The 2021 favorites come out as you'd expect: Oklahoma, UCLA, Alabama and Arizona at the top. After 2026, ratings develop between seasons as described under The offseason. Edit any rating on the Teams page, a team's profile or the Offseason page.
 
 **Ratings move during the season.** Every result counts: beating a better team raises a team's ratings, and losing to a weaker one lowers them. The part of the game that decided it gets most of the change. Scoring a lot moves OFF, holding the other team down moves PIT, and clean fielding moves DEF. A team can move at most 10 points from its preseason rating in any category. Team pages show the change since the preseason. Settings lets you choose how much ratings move, or turn it off. Because ratings are recalculated from all results in order, editing or clearing a result keeps everything consistent.
 
@@ -173,7 +189,9 @@ js/views-season.js      home, schedule, standings, rankings, postseason pages
 js/views-league.js      teams, team profiles, conferences, history, settings
 js/views-records.js     records page
 js/records.js           record book (programs, seasons, games, coaches)
-js/data.js              the NCAA teams and conferences, coaches, colors, starting ratings (built by tools/build_data.py)
+js/data.js              every school's name, colors, mascot and coach, and the conferences (built by tools/build_data.py)
+js/real.js              the real seasons 2021-2026: teams, ratings, schedules, tournament formats
+js/real/<year>.js       one real season (built by tools/build_real_seasons.py from the PEAR Data API)
 js/sim.js               plate-appearance game simulator and win probability
 js/schedule.js          schedule generator
 js/standings.js         records, standings, tiebreakers, RPI

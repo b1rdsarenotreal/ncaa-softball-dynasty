@@ -298,3 +298,15 @@ Drexel|Drexel|DREX|Dragons|#07294D|#FFC600|Brooke Kalman
 UMES|Maryland Eastern Shore|UMES|Hawks|#782F40|#9EA2A2|Aaron Robinson
 Coppin St.|Coppin State|COPP|Eagles|#2E1A47|#FFC72C|Mercedes Hargett
 Mississippi Val.|Mississippi Valley State|MVSU|Devilettes|#00703C|#E31837|Jimmy Buckner
+East Texas A&M|East Texas A&M|ETAM|Lions|#00386C|#FFC72C|Brittany Miller
+Hartford|Hartford|HART|Hawks|#C8102E|#000000|Mairin Dudek
+La Salle|La Salle|LAS|Explorers|#003366|#FFC72C|Sarah Prezioso
+Le Moyne|Le Moyne|LEM|Dolphins|#00653A|#A2AAAD|Tracey Roman
+Lindenwood|Lindenwood|LIND|Lions|#000000|#B5A36A|Erin Brown
+Mercyhurst|Mercyhurst|MERC|Lakers|#00573F|#002855|Leanne Baker
+New Haven|New Haven|UNHV|Chargers|#041E42|#FFC72C|Kelly Paterson
+Queens (NC)|Queens|QUC|Royals|#002855|#BB9753|Kella Armstrong
+Southern Ind.|Southern Indiana|USI|Screaming Eagles|#002D62|#C8102E|Sue Kunkle
+St. Thomas (MN)|St. Thomas|UST|Tommies|#500878|#A2AAAD|Jennifer Trotter
+Stonehill|Stonehill|STON|Skyhawks|#2F2A85|#FFFFFF|Ali Maloof
+West Ga.|West Georgia|UWG|Wolves|#0033A1|#C8102E|Kristy Burton

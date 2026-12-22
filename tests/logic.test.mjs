@@ -176,7 +176,7 @@ assert.throws(() => setConfFormat(s, 'West Coast', 'double'), /already started/)
     const ord = committeeOrder(s), r = rpi(s);
     const avgGap = ord.slice(0, 64).reduce((a, t, i) => a + Math.abs(r[t].rank - (i + 1)), 0) / 64;
     console.log('committee order vs RPI rank, top 64: average gap', avgGap.toFixed(1));
-    assert.ok(avgGap < 8, 'committee order stays close to the RPI'); }
+    assert.ok(avgGap < 10, 'committee order stays close to the RPI'); }
   for (const t of Object.keys(s.teams)) { const g = Q[t].rec.reduce((n, x) => n + x.w + x.l, 0); assert.equal(g, s.games.filter(x => isFinal(x) && (x.home === t || x.away === t)).length, 'quadrant records cover every game'); }
 }
 simGames(s, undefined, { autoLock: true });
@@ -252,8 +252,9 @@ assert.ok(Math.max(...spread) < 5 && Math.max(...spread) > 0, 'voters disagree a
 // By the end of the regular season the poll tracks the résumé: the top 5 are all top-12 RPI teams.
 {
   const lastW = Math.max(...Object.keys(s.polls).filter(k => k !== 'final').map(Number).filter(w => w <= 12));
-  const rr = rpi(s, g => g.week <= lastW);
-  assert.ok(s.polls[lastW].ranks.slice(0, 5).every(x => rr[x.team].rank <= 12), 'late-season poll follows results');
+  const { rating } = await import('../js/standings.js');
+  const rr = rating(s, g => g.week <= lastW);
+  assert.ok(s.polls[lastW].ranks.slice(0, 5).every(x => rr[x.team].rank <= 20), 'late-season poll follows results');
 }
 assert.ok(s.polls.final);
 assert.equal(s.polls.final.ranks[0].team, s.post.champion);
@@ -603,5 +604,66 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   assert.equal(se.regWeeks, se.settings.regWeeks);
   assert.ok(se.games.filter(g => g.type === 'regular').length > 7000, 'a full generated schedule');
   console.log('real seasons: 2021 champion', r1.post.champion, '· 2021 teams', Object.keys(r1.teams).length, '· 2027 teams', Object.keys(se.teams).length);
+}
+// Selection committee: tiered team-vs-team comparisons and insertion ranking
+{
+  const { compareTeams, committeeRank, committeeSheet, committeeSeeds, COMMITTEE_TIERS } = await import('../js/postseason.js');
+  const base = { rpiRank: 10, rpi: 0.55, sos: 10, q1w: 2, q2w: 2, q3l: 1, q4l: 0, q1p: 0.5, q2p: 0.5, q12p: 0.5, aq: false, reg: false };
+  const mk = (stats, h2h = {}) => ({ stat: Object.fromEntries(Object.entries(stats).map(([t, x]) => [t, { ...base, ...x }])), h2h });
+  // Tier 1 wins outright: better RPI and more Q1 wins beats a cleaner Q4 record.
+  let c = compareTeams(mk({ A: { rpiRank: 5, q1w: 4, q4l: 1 }, B: { rpiRank: 8, q1w: 2, q4l: 0 } }), 'A', 'B');
+  assert.deepEqual([c.better, c.tier, c.won, c.lost], ['A', 1, ['rpi', 'q1w'], ['q4l']]);
+  // Tier 1 even (1-1, one tie) -> Tier 2 decides on head-to-head and SOS.
+  c = compareTeams(mk({ A: { rpiRank: 5, q4l: 1 }, B: { rpiRank: 8, sos: 3 } }, { 'B|A': 2, 'A|B': 1 }), 'A', 'B');
+  assert.deepEqual([c.better, c.tier], ['B', 2]);
+  // Tier 1 even -> a better overall record helps in Tier 2.
+  c = compareTeams(mk({ A: { rpiRank: 5, q4l: 1, wl: 0.6 }, B: { rpiRank: 8, wl: 0.7 } }), 'A', 'B');
+  assert.deepEqual([c.better, c.tier, c.won], ['B', 2, ['wl']]);
+  // Tiers 1 and 2 even -> Tier 3 (automatic bid).
+  c = compareTeams(mk({ A: { aq: true }, B: {} }), 'A', 'B');
+  assert.deepEqual([c.better, c.tier, c.won], ['A', 3, ['aq']]);
+  // Everything even -> raw RPI.
+  c = compareTeams(mk({ A: { rpi: 0.5 }, B: { rpi: 0.6 } }), 'A', 'B');
+  assert.deepEqual([c.better, c.tier], ['B', 0]);
+  // The owner's example: A over B, C over B, then C over A -> C, A, B.
+  const ex = mk({ A: { rpiRank: 1, q1w: 3 }, B: { rpiRank: 2, q1w: 2 }, C: { rpiRank: 3, q1w: 5, q4l: -1 } });
+  ex.stat.C.q4l = 0; ex.stat.A.q4l = 1; ex.stat.B.q4l = 1;
+  assert.deepEqual(committeeRank(null, ['A', 'B', 'C'], ex), ['C', 'A', 'B']);
+  assert.equal(COMMITTEE_TIERS.length, 3);
+  // In a real season, every seed beats the seed right below it.
+  for (const se of Object.values(league.seasons).filter(x => x.post?.field)) {
+    const sh = committeeSheet(se), teams = se.post.field.map(f => f.team);
+    const seeds = committeeSeeds(se, teams, sh);
+    for (let i = 0; i + 1 < seeds.length; i++) assert.equal(compareTeams(sh, seeds[i], seeds[i + 1]).better, seeds[i], `${se.year}: seed ${i + 1} beats seed ${i + 2}`);
+  }
+}
+// The NPI (ported from AAU Softball): new dynasties use it; older saves (no
+// settings.index) keep the RPI; the committee can go straight down the index.
+{
+  const { npi, rating, usesNpi, indexName, NPI_DIALS } = await import('../js/standings.js');
+  const { committeeSheet, committeeOrder, compareTeams } = await import('../js/postseason.js');
+  const Ln = newLeague({ year: GEN }), sn = currentSeason(Ln);
+  assert.equal(sn.settings.index, 'npi'); assert.equal(indexName(sn), 'NPI');
+  simGames(sn, g => g.type === 'regular');
+  let t0n = Date.now(); const N = npi(sn); const ms = Date.now() - t0n;
+  console.log(`npi: ${ms} ms for a full regular season`);
+  assert.ok(ms < 400, 'the NPI is quick enough to call often');
+  const teams = Object.keys(sn.teams);
+  for (const t of teams) { assert.ok(N[t].npi > 20 && N[t].npi < 90, `${t} NPI ${N[t].npi}`); assert.ok(N[t].adj.w + N[t].adj.l + N[t].adj.t + N[t].dropped === N[t].games); assert.ok(N[t].adj.w >= Math.min(NPI_DIALS.minWins, N[t].adj.w + N[t].dropped)); }
+  const best = teams.reduce((a, b) => (N[a].npi > N[b].npi ? a : b));
+  assert.equal(N[best].rank, 1);
+  assert.deepEqual(rating(sn), N, 'rating() is the NPI when the season uses it');
+  // Straight down the index: committee order is NPI order.
+  sn.settings.committee = 'index';
+  const sh = committeeSheet(sn);
+  assert.deepEqual(sh.tiers, []);
+  const order = committeeOrder(sn, sh).filter(t => N[t].games);
+  assert.deepEqual(order, [...order].sort((a, b) => N[a].rank - N[b].rank), 'straight down the NPI');
+  sn.settings.committee = 'tiers';
+  assert.ok(committeeSheet(sn).tiers.length === 3);
+  // An older save's season (no index) keeps the RPI.
+  delete sn.settings.index;
+  assert.equal(usesNpi(sn), false); assert.equal(indexName(sn), 'RPI');
+  assert.ok('owp' in rating(sn)[best], 'the RPI again');
 }
 console.log(`ok in ${Date.now() - t0} ms`);

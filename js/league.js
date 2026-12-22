@@ -1,21 +1,21 @@
 // League (dynasty) lifecycle: creating the league, saving results,
 // simulating, adding teams and conferences, and rolling into new seasons.
 
-import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam } from './data.js?v=20261221222130';
-import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor } from './schedule.js?v=20261221222130';
-import { simulateGame, estimateHitsErrors } from './sim.js?v=20261221222130';
-import { generatePoll, releaseDuePolls } from './polls.js?v=20261221222130';
-import { replayRatings, ensureBase } from './ratings.js?v=20261221222130';
-import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish } from './postseason.js?v=20261221222130';
-import { isFinal, records } from './standings.js?v=20261221222130';
-import { REAL, isRealYear, realTeams, realSchedule, applyRealSettings, ensureRealConferences } from './real.js?v=20261221222130';
-import { rng, normal, clamp, hashStr } from './util.js?v=20261221222130';
+import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam } from './data.js?v=20261221225011';
+import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor } from './schedule.js?v=20261221225011';
+import { simulateGame, estimateHitsErrors } from './sim.js?v=20261221225011';
+import { generatePoll, releaseDuePolls } from './polls.js?v=20261221225011';
+import { replayRatings, ensureBase } from './ratings.js?v=20261221225011';
+import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish } from './postseason.js?v=20261221225011';
+import { isFinal, records, NPI_DIALS } from './standings.js?v=20261221225011';
+import { REAL, isRealYear, realTeams, realSchedule, applyRealSettings, ensureRealConferences } from './real.js?v=20261221225011';
+import { rng, normal, clamp, hashStr } from './util.js?v=20261221225011';
 
 export const SCHEMA_VERSION = 4;
 
 export function defaultSettings() {
   return {
-    volatility: 1, runRule: true, tiebreaker: true, confTourney: {}, confFormat: {}, mcwsName: "Women's College World Series", mcwsVenue: 'Devon Park', mcwsCity: 'Oklahoma City, Oklahoma', development: 'normal', form: 'normal',
+    volatility: 1, runRule: true, tiebreaker: true, confTourney: {}, confFormat: {}, index: 'npi', committee: 'tiers', npi: { ...NPI_DIALS }, mcwsName: "Women's College World Series", mcwsVenue: 'Devon Park', mcwsCity: 'Oklahoma City, Oklahoma', development: 'normal', form: 'normal',
     regWeeks: DEFAULT_REG_WEEKS, midweek: 'mixed', midweekStart: 4, midweekSkipLast: true, ncaa: { ...DEFAULT_NCAA },
   };
 }

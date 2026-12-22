@@ -1,17 +1,17 @@
 // Shared UI state and pieces used by every page: the league, saving,
 // team labels and logos, game cards, and the game editor.
 
-import { saveLeague } from './store.js?v=20261221222130';
-import { logoFor } from './logos.js?v=20261221222130';
-import { LOGO_ALIASES } from './data.js?v=20261221222130';
-import { ovr, winProbability } from './sim.js?v=20261221222130';
-import { records, isFinal, winnerOf } from './standings.js?v=20261221222130';
-import { latestPoll, pollRankMap } from './polls.js?v=20261221222130';
-import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261221222130';
-import { regWeeksOf, shownSeed, mcwsVenue } from './postseason.js?v=20261221222130';
-import { DAY_ORDER } from './schedule.js?v=20261221222130';
-import { realDate } from './real.js?v=20261221222130';
-import { esc } from './util.js?v=20261221222130';
+import { saveLeague } from './store.js?v=20261221225011';
+import { logoFor } from './logos.js?v=20261221225011';
+import { LOGO_ALIASES, ESPN_IDS } from './data.js?v=20261221225011';
+import { ovr, winProbability } from './sim.js?v=20261221225011';
+import { records, isFinal, winnerOf } from './standings.js?v=20261221225011';
+import { latestPoll, pollRankMap } from './polls.js?v=20261221225011';
+import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261221225011';
+import { regWeeksOf, shownSeed, mcwsVenue } from './postseason.js?v=20261221225011';
+import { DAY_ORDER } from './schedule.js?v=20261221225011';
+import { realDate } from './real.js?v=20261221225011';
+import { esc } from './util.js?v=20261221225011';
 
 export { esc };
 export const ctx = { league: null, render: () => {} };
@@ -77,7 +77,7 @@ function initials(name) { return name.replace(/[^A-Za-z0-9 &–-]/g, '').split(/
 
 export function logoImg(t, size = 18) {
   if (!t) return `<span class="dot" style="background:#999"></span>`;
-  const url = logoFor(t, LOGO_ALIASES);
+  const url = logoFor(t, LOGO_ALIASES, ESPN_IDS);
   const badge = `<span class="tbadge" style="width:${size}px;height:${size}px;font-size:${Math.max(7, size * 0.38)}px;background:${esc(t.color)};color:${esc(readableOn(t.color, t.altColor))}">${esc(t.abbr || initials(t.school))}</span>`;
   if (!url) return badge;
   return `<span class="logo" style="width:${size}px;height:${size}px"><img src="${esc(url)}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.parentNode.outerHTML=this.parentNode.dataset.fb" ></span>`.replace('class="logo"', `class="logo" data-fb="${esc(badge)}"`);

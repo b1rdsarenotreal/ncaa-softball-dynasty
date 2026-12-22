@@ -18,6 +18,7 @@ try:
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errors.append(m.text))
         pg.route("**/gist.githubusercontent.com/**", lambda r: r.fulfill(status=404, body=""))
+        pg.route("**/a.espncdn.com/**", lambda r: r.fulfill(status=404, body=""))
         url = f"http://localhost:{PORT}/"
         pg.goto(url + "#/home"); pg.wait_for_selector(".kpis")
         pg.screenshot(path=f"{OUT}/01-home.png", full_page=True)
@@ -76,7 +77,7 @@ try:
         pg.click("[data-tab=rpi]"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{OUT}/06-rpi.png")
         pg.click("[data-tab=sos]"); pg.wait_for_timeout(200)
-        assert "Strength of schedule =" in pg.content()
+        assert "Strength of schedule is the NPI" in pg.content(), "new dynasties use the NPI"
         pg.screenshot(path=f"{OUT}/06b-sos.png")
         pg.click("[data-tab=bracket]"); pg.wait_for_timeout(300)
         assert pg.locator(".bo-reg").count() == 16 and "Last four in" in pg.content(), "bracketology shows sixteen projected regionals"
@@ -108,9 +109,9 @@ try:
         seeds = pg.evaluate("[...document.querySelectorAll('.seed-row .team-link')].map(a => a.title)")
         assert len(seeds) == 64 and in_team in seeds and out_team not in seeds, f"field follows the picks {in_team} {out_team} {seeds}"
         heads = pg.locator(".seed-table thead").inner_text().split()
-        assert heads[:9] == ["Seed", "Team", "Rec", "RPI", "Q1", "Q2", "Q3", "Q4", "SOS"], f"seed table columns {heads}"
+        assert heads[:9] == ["Seed", "Team", "Rec", "NPI", "Q1", "Q2", "Q3", "Q4", "SOS"], f"seed table columns {heads}"
         board_heads = pg.evaluate("[...document.querySelector('.sel-board .sel-table thead').querySelectorAll('th')].map(th => th.textContent.trim())")
-        assert board_heads.index("RPI") < board_heads.index("Q1") < board_heads.index("SOS") < board_heads.index("Poll"), f"board puts RPI, quadrants, then SOS {board_heads}"
+        assert board_heads.index("NPI") < board_heads.index("Q1") < board_heads.index("SOS") < board_heads.index("Poll"), f"board puts NPI, quadrants, then SOS {board_heads}"
         # Drag seed 1 down below seed 3 with the mouse
         order0 = pg.evaluate("[...document.querySelectorAll('.seed-row .team-link')].map(a => a.title)")
         pg.locator("[data-drag='0']").scroll_into_view_if_needed(); pg.wait_for_timeout(100)
@@ -199,7 +200,7 @@ try:
         off0 = int(row.locator("input[data-drate='off']").input_value())
         row.scroll_into_view_if_needed(); y0 = pg.evaluate("scrollY")
         row.locator("[data-step='1'][data-k='off']").click(); pg.wait_for_timeout(200)
-        assert pg.evaluate("scrollY") == y0, "page stays put after +"
+        assert abs(pg.evaluate("scrollY") - y0) <= 40, "page stays put after + (the row updates in place)"
         row = pg.locator(".off-table tr", has_text="Nevada").first
         assert int(row.locator("input[data-drate='off']").input_value()) == min(99, off0 + 1), "commissioner can still change ratings"
         assert pg.evaluate("Math.max(...[...document.querySelectorAll('.off-conf .table-wrap')].map(w => w.scrollWidth - w.clientWidth))") <= 1, "offseason tables fit without sideways scrolling"

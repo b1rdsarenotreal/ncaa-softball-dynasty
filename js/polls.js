@@ -11,8 +11,8 @@
 // Personalities live here in the code and aren't editable in the app.
 // The commissioner can still edit any published poll.
 
-import { rng, normal, hashStr, clamp } from './util.js?v=20261221222130';
-import { records, rpi, isFinal, winnerOf } from './standings.js?v=20261221222130';
+import { rng, normal, hashStr, clamp } from './util.js?v=20261221225011';
+import { records, rpi, isFinal, winnerOf, rating, indexName, usesNpi } from './standings.js?v=20261221225011';
 
 export const DEFAULT_POLL_SIZE = 25;
 export const POLL_SIZES = [10, 15, 20, 25];
@@ -29,7 +29,7 @@ export const pollSizeOf = season => season?.settings?.pollSize ?? DEFAULT_POLL_S
 const P = (o) => ({ talent: 0, rpi: 0.5, sos: 0, loyalty: 1, recency: 0, losses: 0, region: null, regionBoost: 0, noise: 0.1, ...o });
 export const VOTER_PANEL = [
   { id: 'v1', name: 'Hank Dobbins', outlet: 'Plains Ledger', style: 'Old school. Trusts proven programs and is slow to move teams.', ...P({ talent: 0.25, loyalty: 1.35, noise: 0.08 }) },
-  { id: 'v2', name: 'Priya Raman', outlet: 'Diamond Analytics', style: 'Numbers first. Leans on the RPI and strength of schedule.', ...P({ talent: -0.2, rpi: 0.75, sos: 0.14, loyalty: 0.85 }) },
+  { id: 'v2', name: 'Priya Raman', outlet: 'Diamond Analytics', style: 'Numbers first. Leans on the RPI or NPI and strength of schedule.', ...P({ talent: -0.2, rpi: 0.75, sos: 0.14, loyalty: 0.85 }) },
   { id: 'v3', name: 'Marcus Bell', outlet: 'Gulf Coast Gazette', style: 'Regional voter. Gives the {conf} a little extra credit.', ...P({ region: 0, regionBoost: 0.09 }) },
   { id: 'v4', name: 'Lena Kowalski', outlet: 'Great Lakes Sports Radio', style: 'Regional voter. Watches the {conf} closely.', ...P({ region: 1, regionBoost: 0.08 }) },
   { id: 'v5', name: 'Tom Whitfield', outlet: 'Desert Sun', style: 'Regional voter. Sees a lot of the {conf}.', ...P({ region: 2, regionBoost: 0.08 }) },
@@ -44,12 +44,12 @@ export const VOTER_PANEL = [
   { id: 'v14', name: 'Sully Grant', outlet: 'Hot Corner Podcast', style: 'Likes hot teams. Streaks and big weeks count.', ...P({ recency: 0.15, loyalty: 0.85 }) },
   { id: 'v15', name: 'Nora Lindqvist', outlet: 'North Star Tribune', style: 'Balanced and careful. Close to the consensus.', ...P({ noise: 0.07 }) },
   { id: 'v16', name: 'Pete Varga', outlet: 'Lakeshore Courier', style: 'Regional voter. Gives the {conf} the benefit of the doubt.', ...P({ region: 3, regionBoost: 0.09 }) },
-  { id: 'v17', name: 'Alicia Brooks', outlet: 'Box Score Weekly', style: 'Leans on the RPI more than most.', ...P({ talent: -0.1, rpi: 0.68 }) },
+  { id: 'v17', name: 'Alicia Brooks', outlet: 'Box Score Weekly', style: 'Leans on the RPI or NPI more than most.', ...P({ talent: -0.1, rpi: 0.68 }) },
   { id: 'v18', name: 'Ray Thibodeaux', outlet: 'Bayou Sports', style: 'Old school, and hard on teams that lose to unranked opponents.', ...P({ talent: 0.15, losses: 0.1, loyalty: 1.15 }) },
   { id: 'v19', name: 'Kim Sato', outlet: 'Collegiate Softball Today', style: 'Consensus voter. Rarely far from the field.', ...P({ noise: 0.05 }) },
   { id: 'v20', name: 'Walt Hensley', outlet: 'Valley Voice', style: 'Loyal to his preseason picks.', ...P({ talent: 0.2, loyalty: 1.3 }) },
   { id: 'v21', name: 'Jess Moreno', outlet: 'Southwest Sports Network', style: 'Résumé voter. Moves to results early in the season.', ...P({ talent: -0.25, rpi: 0.45 }) },
-  { id: 'v22', name: 'Dev Patel', outlet: 'Ratings Lab', style: 'Schedule strength and RPI, with little attention to preseason hype.', ...P({ talent: -0.15, rpi: 0.7, sos: 0.12 }) },
+  { id: 'v22', name: 'Dev Patel', outlet: 'Ratings Lab', style: 'Schedule strength and the RPI or NPI, with little attention to preseason hype.', ...P({ talent: -0.15, rpi: 0.7, sos: 0.12 }) },
   { id: 'v23', name: 'Frank Lacey', outlet: 'Coastal Chronicle', style: 'Regional voter. Keeps a close eye on the {conf}.', ...P({ region: 4, regionBoost: 0.08 }) },
 ];
 export const VOTERS = VOTER_PANEL.length;
@@ -131,7 +131,7 @@ export function resumeScores(season, power, filter = null) {
 // The pieces every voter looks at, through `week`.
 function pollInputs(season, week) {
   const filter = g => g.week <= week;
-  const recs = records(season, filter), r = rpi(season, filter);
+  const recs = records(season, filter), r = rating(season, filter);
   const teams = Object.keys(season.teams);
   const power = powerRatings(season, filter);
   const res = resumeScores(season, power, filter);

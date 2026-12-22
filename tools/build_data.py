@@ -10,7 +10,7 @@ gap. OFF / PIT / DEF are spread around that overall rating by a fixed,
 per-school pattern (the CSV has no hitting/pitching split), keeping
 OVR = 40% OFF + 40% PIT + 20% DEF.
 """
-import csv, hashlib, json, sys
+import csv, hashlib, json, os, sys
 
 # Conference moves that took effect July 2025, before the 2026 season.
 REALIGN_2026 = {
@@ -104,6 +104,16 @@ def main(csv_path, teams_path):
             '// Every school: [abbr, mascot, color, altColor].', 'export const TEAM_INFO = {']
     for school, abbr, mascot, color, alt, coach in all_info:
         out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps([abbr, mascot, color, alt], ensure_ascii=False)},')
+    espn = {}
+    ids_path = os.path.join(os.path.dirname(teams_path), 'espn_ids.txt')
+    for line in open(ids_path, encoding='utf-8'):
+        if line.strip():
+            school, i = line.rstrip('\n').split('|'); espn[school] = i
+    missing = [x[0] for x in all_info if x[0] not in espn]
+    if missing: raise SystemExit(f'No ESPN id for: {missing}')
+    out += ['};', '', "// Every school's ESPN team id: its logo is https://a.espncdn.com/i/teamlogos/ncaa/500/<id>.png", 'export const ESPN_IDS = {']
+    for school, *_ in all_info:
+        out.append(f'  {json.dumps(school, ensure_ascii=False)}: {espn[school]},')
     out += ['};', '', '// Head coaches (2026; editable in the app).', 'export const COACHES = {']
     for school, abbr, mascot, color, alt, coach in all_info:
         out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps(coach, ensure_ascii=False)},')

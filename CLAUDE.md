@@ -16,6 +16,9 @@ What differs from SACAA on purpose:
 | Championship name | Women's College World Series (WCWS) at Devon Park, Oklahoma City |
 | Default NCAA format | 64 teams: 16 four-team regionals, 8 super regionals, 8-team WCWS |
 | Default poll | Top 25 |
+| Look | Same stylesheet and page shell as MCS (`css/styles.css`, the brand mark and fonts in `index.html`). The owner asked for the MCS look (December 2026); MCS's newer screens (standings panels, poll board, postseason overview, trophy case) were not ported. |
+| Selection | MCS's NPI and tiered committee (ported December 2026); new dynasties start on the NPI. |
+| Logos | `data/espn_ids.txt`: every school's ESPN team id, built into `ESPN_IDS` in `js/data.js`; logos load from ESPN's CDN. A school new to the API needs an id there too. |
 | Save and logo-cache keys | `ncaa-softball-dynasty`, `ncaa-softball-logo-table-v1` |
 | Scale changes for 300 teams | `simGames` plays each time slot as one batch; the NCAA format editor requires room for every automatic bid; the hot seat never suggests firing a coach after one season |
 

@@ -1,15 +1,15 @@
 // Season pages: home, schedule, standings, rankings and postseason.
 
-import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg } from './ui.js?v=20261221222130';
-import { isFinal, winnerOf, records, rpi, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts } from './standings.js?v=20261221222130';
-import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle } from './polls.js?v=20261221222130';
-import { ovr } from './sim.js?v=20261221222130';
-import { simGames, addGame, weekName } from './league.js?v=20261221222130';
-import { CONF_FORMATS, confFormatName, confKind } from './postseason.js?v=20261221222130';
-import { quadRanks, COMMITTEE_WEIGHTS, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, fieldSize, wsTeams, formatSummary, shownSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261221222130';
-import { fmtPct, hashStr } from './util.js?v=20261221222130';
-import { DAY_ORDER } from './schedule.js?v=20261221222130';
-import { realDate } from './real.js?v=20261221222130';
+import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg } from './ui.js?v=20261221225011';
+import { isFinal, winnerOf, records, rpi, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts, rating, indexName, usesNpi, NPI_DIALS } from './standings.js?v=20261221225011';
+import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle } from './polls.js?v=20261221225011';
+import { ovr } from './sim.js?v=20261221225011';
+import { simGames, addGame, weekName } from './league.js?v=20261221225011';
+import { CONF_FORMATS, confFormatName, confKind } from './postseason.js?v=20261221225011';
+import { COMMITTEE_TIERS, COMMITTEE_SHORT, committeeSheet, compareTeams, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, fieldSize, wsTeams, formatSummary, shownSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261221225011';
+import { fmtPct, hashStr } from './util.js?v=20261221225011';
+import { DAY_ORDER } from './schedule.js?v=20261221225011';
+import { realDate } from './real.js?v=20261221225011';
 
 const ui = { week: null, schedFilter: 'all', pollWeek: null, rankTab: 'poll', postTab: null, editPoll: null, voter: null };
 export function resetSeasonUi() { ui.week = null; ui.pollWeek = null; ui.postTab = null; ui.editPoll = null; }
@@ -60,7 +60,7 @@ export function renderHome() {
     <div class="grid" style="margin-top:16px">
       <div class="card"><h2>${poll ? (poll.week === 'final' ? 'Final poll' : poll.week === 0 ? 'Preseason poll' : `Week ${poll.week} poll`) : 'Poll'}</h2>
         <table><tbody>${(poll?.ranks || []).slice(0, 10).map((x, i) => `<tr><td class="num" style="width:28px">${i + 1}</td><td>${team(x.team, { rank: false })}</td><td class="num muted">${esc(x.record)}</td></tr>`).join('')}</tbody></table>
-        <p class="small"><a href="#/rankings">Full Top 15 and RPI →</a></p></div>
+        <p class="small"><a href="#/rankings">Full Top 15 and ${indexName(s)} →</a></p></div>
       <div class="card"><h2>Conference leaders</h2>
         <table><tbody>${leaders.map(({ c, top }) => `<tr><td style="width:30px"><a href="${confHref(c)}">${confLogo(c, 22)}</a></td><td>${top ? team(top.team) : '—'}</td><td class="num muted">${top ? `${top.cw}-${top.cl}` : ''}</td></tr>`).join('')}</tbody></table>
         <p class="small"><a href="#/standings">Standings →</a></p></div>
@@ -167,7 +167,7 @@ export function renderSchedule() {
 // ---------- Standings ----------
 
 export function renderStandings() {
-  const s = S(), recs = cache.recs(), r = rpi(s);
+  const s = S(), recs = cache.recs(), r = rating(s);
   const regRecs = records(s, g => g.type === 'regular');
   const confs = Object.keys(ctx.league.conferences).filter(c => Object.values(s.teams).some(t => t.conference === c));
   const card = c => {
@@ -218,7 +218,7 @@ function pollWeeks(s) {
 
 export function renderRankings() {
   const s = S();
-  const tabs = { poll: `Top ${pollSizeOf(s)} poll`, rpi: 'RPI', sos: 'Strength of schedule', power: 'Power (OVR)', bracket: 'Bracketology' };
+  const tabs = { poll: `Top ${pollSizeOf(s)} poll`, rpi: indexName(s), sos: 'Strength of schedule', power: 'Power (OVR)', bracket: 'Bracketology' };
   app.innerHTML = `
     <div class="section-head"><h1>${s.year} Rankings</h1></div>
     <div class="steps">${Object.entries(tabs).map(([k, l]) => `<a href="#/rankings" data-tab="${k}" class="${ui.rankTab === k ? 'active' : ''}">${l}</a>`).join('')}</div>
@@ -341,16 +341,16 @@ function renderBracketology(root) {
     root.innerHTML = `<div class="empty">Bracketology comes out once Week ${W} is finished${doneThrough ? ` (games are final through Week ${doneThrough})` : ''}. It projects the NCAA field and regionals as if the season ended that day, and updates as games are played.</div>`;
     return;
   }
-  const B = bracketology(s), r = rpi(s), recs = cache.recs(), pr = cache.ranks();
+  const B = bracketology(s), r = rating(s), recs = cache.recs(), pr = cache.ranks();
   const seedOf = Object.fromEntries(B.field.map(f => [f.team, f.seed]));
   const autoSet = new Set(Object.values(B.autos).filter(Boolean));
   const asOf = s.phase === 'regular' ? `after Week ${doneThrough}` : 'today';
   const row = (t, k) => `<div class="bo-row"><span class="bo-seed">${k + 1}</span><span class="bo-team">${team(t, { rank: false, size: 16 })}</span><span>${autoSet.has(t) ? '<span class="badge real" title="Projected automatic bid">AQ</span>' : ''}</span>
-    <span class="bo-conf" title="${esc(s.teams[t].conference)}">${confLogo(s.teams[t].conference, 16)}</span><span class="bo-num">${recs[t].w}-${recs[t].l}</span><span class="bo-num muted" title="RPI rank">${r[t]?.rank ? `RPI ${r[t].rank}` : ''}</span></div>`;
+    <span class="bo-conf" title="${esc(s.teams[t].conference)}">${confLogo(s.teams[t].conference, 16)}</span><span class="bo-num">${recs[t].w}-${recs[t].l}</span><span class="bo-num muted" title="${IX()} rank">${r[t]?.rank ? `${IX()} ${r[t].rank}` : ''}</span></div>`;
   const regionals = B.regionals.map(teams => `<div class="card bo-reg"><div class="bo-head"><h3>${esc(teams[0])} Regional</h3><span class="muted small">Host: national seed ${seedOf[teams[0]]}</span></div>${teams.map(row).join('')}</div>`).join('');
-  const list = (title, teams, note) => `<div class="bo-list"><h3>${title}</h3>${teams.length ? `<ol>${teams.map(t => `<li>${team(t, { rank: false, size: 16 })} <span class="muted small">${recs[t].w}-${recs[t].l} · RPI ${r[t]?.rank ?? '–'}</span></li>`).join('')}</ol>` : '<p class="muted small">—</p>'}${note ? `<p class="small muted">${note}</p>` : ''}</div>`;
+  const list = (title, teams, note) => `<div class="bo-list"><h3>${title}</h3>${teams.length ? `<ol>${teams.map(t => `<li>${team(t, { rank: false, size: 16 })} <span class="muted small">${recs[t].w}-${recs[t].l} · ${IX()} ${r[t]?.rank ?? '–'}</span></li>`).join('')}</ol>` : '<p class="muted small">—</p>'}${note ? `<p class="small muted">${note}</p>` : ''}</div>`;
   const autoList = Object.entries(B.autos).filter(([, t]) => t).sort((a, b) => a[0].localeCompare(b[0]));
-  root.innerHTML = `<div class="hint">Projected ${asOf}: ${B.field.length} teams in ${B.cfg.regionals} regionals. Automatic bids go to each conference's current leader${s.phase === 'conf' ? ' (or tournament champion)' : ''}; at-large spots and seeds follow the committee order (RPI 60%, quadrant wins 25%, strength of schedule 15%), and teams below .500 can't take an at-large spot. It changes as games are played.${B.fill.length ? ` <b>Too few at-large candidates are .500 or better to fill the field, so the best of the rest take the last ${B.fill.length} spot${B.fill.length > 1 ? 's' : ''}: ${B.fill.map(esc).join(', ')}.</b>` : ''}</div>
+  root.innerHTML = `<div class="hint">Projected ${asOf}: ${B.field.length} teams in ${B.cfg.regionals} regionals. Automatic bids go to each conference's current leader${s.phase === 'conf' ? ' (or tournament champion)' : ''}; at-large spots and seeds come from the committee's team-by-team comparisons (see below), and teams below .500 can't take an at-large spot. It changes as games are played.${B.fill.length ? ` <b>Too few at-large candidates are .500 or better to fill the field, so the best of the rest take the last ${B.fill.length} spot${B.fill.length > 1 ? 's' : ''}: ${B.fill.map(esc).join(', ')}.</b>` : ''}</div>
     <div class="bo-layout">
       <div class="bo-grid">${regionals}</div>
       <aside class="card bo-side">
@@ -359,28 +359,54 @@ function renderBracketology(root) {
         ${list('First four out', B.firstOut)}
         ${list('Next four out', B.nextOut)}
       </aside>
-    </div>`;
+    </div>
+    <div style="margin-top:16px">${committeeBox()}</div>`;
 }
 
 function renderRpiTab(root) {
-  const s = S(), r = rpi(s), recs = cache.recs(), pr = cache.ranks(), Q = quadrants(s, r);
+  if (usesNpi(S())) return renderNpiTab(root);
+  const s = S(), r = rating(s), recs = cache.recs(), pr = cache.ranks(), Q = quadrants(s, r);
   const qc = (t, i) => { const x = Q[t].rec[i]; return `<td class="num${x.w + x.l ? '' : ' muted'}">${x.w}-${x.l}</td>`; };
   const teams = Object.keys(s.teams).filter(t => r[t].games).sort((a, b) => r[a].rank - r[b].rank);
   root.innerHTML = `<div class="card"><div class="table-wrap"><table>
     <thead><tr><th class="num">RPI</th><th>Team</th><th>Conf</th><th class="num">Record</th><th class="num">WP</th><th class="num">OWP</th><th class="num">OOWP</th><th class="num">Rating</th><th class="num">SOS</th><th class="num">Poll</th>${QHEAD}</tr></thead>
     <tbody>${teams.map(t => `<tr><td class="num"><b>${r[t].rank}</b></td><td>${team(t, { rank: false })}</td><td>${confLogo(s.teams[t].conference, 18)}</td><td class="num">${recs[t].w}-${recs[t].l}</td>
       <td class="num">${fmtPct(r[t].wp)}</td><td class="num">${fmtPct(r[t].owp)}</td><td class="num">${fmtPct(r[t].oowp)}</td><td class="num"><b>${r[t].rpi.toFixed(4).replace(/^0/, '')}</b></td><td class="num muted">${r[t].sosRank ?? ''}</td><td class="num muted">${pr[t] ?? ''}</td>${[0, 1, 2, 3].map(i => qc(t, i)).join('')}</tr>`).join('') || '<tr><td colspan="14" class="muted">The RPI starts once games are played.</td></tr>'}</tbody></table></div>
-    <p class="small muted">RPI = 25% winning percentage + 50% opponents' winning percentage (not counting games against this team) + 25% opponents' opponents' winning percentage. The selection committee weighs RPI rank 60%, quadrant wins 25% and strength-of-schedule rank 15%. ${quadText(Object.keys(s.teams).length)}</p></div>`;
+    <p class="small muted">RPI = 25% winning percentage + 50% opponents' winning percentage (not counting games against this team) + 25% opponents' opponents' winning percentage. RPI is the selection committee's first criterion, alongside Q1 wins and Q4 losses. ${quadText(Object.keys(s.teams).length)}</p></div>`;
+}
+
+// The Power Index tab (seasons with settings.index 'npi').
+function renderNpiTab(root) {
+  const s = S(), r = rating(s), recs = cache.recs(), pr = cache.ranks(), Q = quadrants(s, r), D = { ...NPI_DIALS, ...(s.settings?.npi || {}) };
+  const qc = (t, i) => { const x = Q[t].rec[i]; return `<td class="num${x.w + x.l ? '' : ' muted'}">${x.w}-${x.l}</td>`; };
+  const teams = Object.keys(s.teams).filter(t => r[t].games).sort((a, b) => r[a].rank - r[b].rank);
+  const adj = t => { const a = r[t].adj; return a.t ? `${a.w}-${a.l}-${a.t}` : `${a.w}-${a.l}`; };
+  const where = D.away === D.home ? 'Where a game is played doesn\'t change its weight.' : `Away wins and home losses weigh ${D.away}, home wins and away losses ${D.home}.`;
+  root.innerHTML = `<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th class="num">NPI</th><th>Team</th><th>Conf</th><th class="num">Record</th><th class="num" title="The record the NPI counts, after dropping wins that would lower it">NPI record</th><th class="num" title="Winning percentage of the NPI record">Win %</th><th class="num" title="Average NPI of the opponents in the NPI record">SOS</th><th class="num" title="Quality-win bonus points">QWB</th><th class="num">Rating</th><th class="num">SOS rk</th><th class="num">Poll</th>${QHEAD}</tr></thead>
+    <tbody>${teams.map(t => `<tr><td class="num"><b>${r[t].rank}</b></td><td>${team(t, { rank: false })}</td><td>${confLogo(s.teams[t].conference, 18)}</td><td class="num">${recs[t].w}-${recs[t].l}</td>
+      <td class="num${r[t].dropped ? '' : ' muted'}">${adj(t)}</td><td class="num">${fmtPct(r[t].wp)}</td><td class="num">${r[t].sos.toFixed(2)}</td><td class="num">${r[t].qwb.toFixed(2)}</td><td class="num"><b>${r[t].npi.toFixed(3)}</b></td><td class="num muted">${r[t].sosRank ?? ''}</td><td class="num muted">${pr[t] ?? ''}</td>${[0, 1, 2, 3].map(i => qc(t, i)).join('')}</tr>`).join('') || '<tr><td colspan="15" class="muted">The NPI starts once games are played.</td></tr>'}</tbody></table></div>
+    <p class="small muted">The Power Index (NPI), the NCAA's newer selection index, with its softball dials: each game is worth ${D.win} for a win plus ${D.sos}% of the opponent's NPI, plus a quality-win bonus of (opponent's NPI − ${D.qwbBase}) × ${D.qwbMult} for a win over a team above ${(+D.qwbBase).toFixed(2)}; a loss is worth ${D.sos}% of the opponent's NPI. ${where} A team's NPI is the average of its games, and it keeps at least ${D.minWins} wins, dropping any others that would lower its NPI (the NPI record). Every team starts at 50 and the NPIs are worked out again until they settle; the quality-win bonuses are then added, figured from the opponents' NPIs without bonuses. ${s.settings?.committee === 'index' ? 'The committee picks the at-large teams and seeds the field in NPI order.' : 'The NPI is the selection committee\'s first criterion, alongside Q1 wins and Q4 losses.'} ${quadText(Object.keys(s.teams).length)}</p></div>`;
 }
 
 function renderSosTab(root) {
-  const s = S(), r = rpi(s), recs = cache.recs(), pr = cache.ranks();
+  if (usesNpi(S())) {
+    const s = S(), r = rating(s), recs = cache.recs(), pr = cache.ranks(), D = { ...NPI_DIALS, ...(s.settings?.npi || {}) };
+    const teams = Object.keys(s.teams).filter(t => r[t].games).sort((a, b) => r[a].sosRank - r[b].sosRank);
+    root.innerHTML = `<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th class="num">SOS</th><th>Team</th><th>Conf</th><th class="num">Record</th><th class="num" title="Average NPI of the opponents in the NPI record">Opp. NPI</th><th class="num">NPI</th><th class="num">Poll</th></tr></thead>
+    <tbody>${teams.map(t => `<tr><td class="num"><b>${r[t].sosRank}</b></td><td>${team(t, { rank: false })}</td><td>${confLogo(s.teams[t].conference, 18)}</td><td class="num">${recs[t].w}-${recs[t].l}</td>
+      <td class="num"><b>${r[t].sos.toFixed(3)}</b></td><td class="num muted">${r[t].rank ?? ''}</td><td class="num muted">${pr[t] ?? ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Strength of schedule starts once games are played.</td></tr>'}</tbody></table></div>
+    <p class="small muted">Strength of schedule is the NPI's: the average NPI of a team's opponents, counting the games in its NPI record. It makes up ${D.sos}% of the NPI.</p></div>`;
+    return;
+  }
+  const s = S(), r = rating(s), recs = cache.recs(), pr = cache.ranks();
   const teams = Object.keys(s.teams).filter(t => r[t].games).sort((a, b) => r[a].sosRank - r[b].sosRank);
   root.innerHTML = `<div class="card"><div class="table-wrap"><table>
     <thead><tr><th class="num">SOS</th><th>Team</th><th>Conf</th><th class="num">Record</th><th class="num">Opponents' record</th><th class="num">Opp. win %</th><th class="num">Opp. opp. win %</th><th class="num">Rating</th><th class="num">RPI</th><th class="num">Poll</th></tr></thead>
     <tbody>${teams.map(t => `<tr><td class="num"><b>${r[t].sosRank}</b></td><td>${team(t, { rank: false })}</td><td>${confLogo(s.teams[t].conference, 18)}</td><td class="num">${recs[t].w}-${recs[t].l}</td>
       <td class="num">${r[t].oppW}-${r[t].oppL}</td><td class="num">${fmtPct(r[t].owp)}</td><td class="num">${fmtPct(r[t].oowp)}</td><td class="num"><b>${r[t].sos.toFixed(4).replace(/^0/, '')}</b></td><td class="num muted">${r[t].rank ?? ''}</td><td class="num muted">${pr[t] ?? ''}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Strength of schedule starts once games are played.</td></tr>'}</tbody></table></div>
-    <p class="small muted">Strength of schedule = ⅔ opponents' winning percentage (not counting games against this team) + ⅓ opponents' opponents' winning percentage. Opponents' record counts every game a team's opponents played, once per meeting. The selection committee uses SOS rank for 15% of its order, which picks the at-large teams and sets the seeds.</p></div>`;
+    <p class="small muted">Strength of schedule = ⅔ opponents' winning percentage (not counting games against this team) + ⅓ opponents' opponents' winning percentage. Opponents' record counts every game a team's opponents played, once per meeting. Strength of schedule is in the selection committee's second tier, with head-to-head, Q2 wins and overall record.</p></div>`;
 }
 
 function renderPowerTab(root) {
@@ -620,10 +646,20 @@ function editSeeds(conf) {
   modal.showModal();
 }
 
-const COMMITTEE_TEXT = `RPI ${COMMITTEE_WEIGHTS.rpi * 100}%, quadrant wins ${COMMITTEE_WEIGHTS.quad * 100}%, SOS ${COMMITTEE_WEIGHTS.sos * 100}%`;
+const IX = () => indexName(S());
+const COMMITTEE_TEXT_TIERS = () => `team-by-team comparisons: Tier 1 ${IX()}, Q1 wins, Q4 losses; then Tier 2; then Tier 3`;
+const COMMITTEE_TEXT_INDEX = () => `the ${IX()}: at-large teams in ${IX()} order, then seeds in ${IX()} order`;
+const straightIndex = () => S().settings?.committee === 'index';
+const COMMITTEE_TEXT = () => (straightIndex() ? COMMITTEE_TEXT_INDEX() : COMMITTEE_TEXT_TIERS());
+// The committee's criteria, for a collapsible note on the Selection and Bracketology tabs.
+const committeeBox = (open = false) => straightIndex() ? `<details class="card small committee-box"${open ? ' open' : ''}><summary><b>How the committee picks and seeds teams</b></summary>
+  <p class="muted" style="margin:8px 0 0">The committee goes straight down the ${IX()}, as in the real NPI sports: automatic bids first, then at-large teams in ${IX()} order until the field is full, and the seeds in ${IX()} order. Quadrant records, strength of schedule and head-to-head are on the sheet for reference. (Settings → Season can bring back the tiers.)</p></details>` : `<details class="card small committee-box"${open ? ' open' : ''}><summary><b>How the committee compares teams</b></summary>
+  <p class="muted" style="margin:8px 0 6px">Teams are compared two at a time. In each tier, every criterion goes to the better team; whoever wins more of the tier's criteria is ranked higher. A tier only matters if the one before it is even.</p>
+  <ol class="tier-list">${COMMITTEE_TIERS.map((t, i) => `<li><b>${t.name}${i === 2 ? ' (splitting hairs)' : ''}:</b> ${t.items.map(([k, l]) => (k === 'rpi' ? IX() : l)).join(', ')}</li>`).join('')}</ol>
+  <p class="muted" style="margin:6px 0 0">Ranking works one matchup at a time: teams start in ${IX()} order, and each team moves up past every team it beats in a comparison until it meets one that beats it. If A beats B, then C is compared with B; if C wins, C is compared with A. The same comparisons pick the at-large teams (across the league) and set the seeds (within the field). Win percentages only count when both teams have games in that quadrant; fewer losses is better.</p></details>`;
 const QHEAD = ['Q1', 'Q2', 'Q3', 'Q4'].map((q, i) => `<th class="num q${i + 1}" title="Record in ${q} games (see the note below the table)">${q}</th>`).join('');
 const quadText = n => { const C = quadCuts(n), r = (loc, k) => `${k ? C[loc][k - 1] + 1 : 1}-${C[loc][k]}`;
-  return `Quadrants follow the NCAA team sheet: a game's quadrant depends on the opponent's RPI rank and where it was played. Q1 is home vs. RPI ${r('home', 0)}, neutral ${r('neutral', 0)}, away ${r('away', 0)}; Q2 home ${r('home', 1)}, neutral ${r('neutral', 1)}, away ${r('away', 1)}; Q3 home ${r('home', 2)}, neutral ${r('neutral', 2)}, away ${r('away', 2)}; Q4 is everything else. For the committee, Q1 and Q2 wins count most and Q3 and Q4 losses hurt most.`; };
+  return `Quadrants follow the NCAA team sheet: a game's quadrant depends on the opponent's ${IX()} rank and where it was played. Q1 is home vs. ${IX()} ${r('home', 0)}, neutral ${r('neutral', 0)}, away ${r('away', 0)}; Q2 home ${r('home', 1)}, neutral ${r('neutral', 1)}, away ${r('away', 1)}; Q3 home ${r('home', 2)}, neutral ${r('neutral', 2)}, away ${r('away', 2)}; Q4 is everything else. For the committee, Q1 and Q2 wins count most and Q3 and Q4 losses hurt most.`; };
 
 // Drag-to-reorder for table rows. Works with a mouse, pen or finger: press
 // a row's handle (⠿), drag, and let go where the team should land. The page
@@ -676,10 +712,10 @@ function renderField(root) {
   const s = S(), p = s.post || {};
   if (!p.field) {
     const cfg = ncaaConfig(s);
-    root.innerHTML = `<div class="empty">The ${fieldSize(cfg)}-team NCAA field is chosen once every conference tournament is finished. It has ${Object.keys(ctx.league.conferences).length ? 'one automatic bid per conference (the tournament champion, or the regular-season champion where there is no tournament)' : 'automatic bids'}, and the rest are at-large picks. The committee orders teams by RPI rank (60%), quadrant wins (25%) and strength-of-schedule rank (15%) as a starting point; you pick the at-large teams and set the seeds.<br><br>${formatSummary(cfg)} <a href="#/settings">Change the format in Settings.</a></div>`;
+    root.innerHTML = `<div class="empty">The ${fieldSize(cfg)}-team NCAA field is chosen once every conference tournament is finished. It has ${Object.keys(ctx.league.conferences).length ? 'one automatic bid per conference (the tournament champion, or the regular-season champion where there is no tournament)' : 'automatic bids'}, and the rest are at-large picks. ${straightIndex() ? `The committee goes straight down the ${IX()}` : `The committee compares teams two at a time (Tier 1: ${IX()}, Q1 wins, Q4 losses; Tier 2: strength of schedule, head-to-head, Q2 wins, overall W-L; Tier 3: automatic bid, regular-season title, Q3 losses, Q1 and Q2 win percentages) `} as a starting point; you pick the at-large teams and set the seeds.<br><br>${formatSummary(cfg)} <a href="#/settings">Change the format in Settings.</a></div>`;
     return;
   }
-  const r = rpi(s), pr = cache.ranks(), recs = cache.recs(), Q = quadrants(s, r), QR = quadRanks(s, r, Q);
+  const r = rating(s), pr = cache.ranks(), recs = cache.recs(), Q = quadrants(s, r), sheet = committeeSheet(s);
   const editable = s.phase === 'selection';
   const confirmed = !editable || !!p.fieldConfirmed;
   const cfg = ncaaConfig(s);
@@ -695,7 +731,7 @@ function renderField(root) {
   };
   const qcell = (t, i) => { const x = Q[t].rec[i]; return `<td class="num q${i + 1}${x.w + x.l ? '' : ' muted'}">${x.w}-${x.l}</td>`; };
   const stats = t => `<td class="num">${recs[t].w}-${recs[t].l}</td><td class="num key">${r[t]?.rank ?? ''}</td>${[0, 1, 2, 3].map(i => qcell(t, i)).join('')}<td class="num">${r[t]?.sosRank ?? ''}</td><td class="num muted">${pr[t] ?? ''}</td>`;
-  const head = first => `<thead><tr>${first}<th>Team</th><th class="num">Rec</th><th class="num key" title="RPI rank">RPI</th>${QHEAD}<th class="num" title="Strength-of-schedule rank">SOS</th><th class="num" title="Poll rank (not used by the committee)">Poll</th></tr></thead>`;
+  const head = first => `<thead><tr>${first}<th>Team</th><th class="num">Rec</th><th class="num key" title="${IX()} rank">${IX()}</th>${QHEAD}<th class="num" title="Strength-of-schedule rank">SOS</th><th class="num" title="Poll rank (not used by the committee)">Poll</th></tr></thead>`;
   const teamCell = t => `<td><span class="sel-team">${confLogo(s.teams[t].conference, 16)}${team(t, { rank: false, size: 16 })}</span></td>`;
   const lastIn = new Set(p.lastIn || []), firstOut = new Set(p.firstOut || []);
   const autoRows = B.autos.map(t => `<tr><td class="num muted">${crank[t]}</td>${teamCell(t)}${stats(t)}<td class="small muted">${via(t)}</td></tr>`).join('');
@@ -709,18 +745,28 @@ function renderField(root) {
     <div class="table-wrap"><table class="sel-table">${head('<th class="num" title="Committee order">#</th>')}<tbody>${autoRows}</tbody></table></div>
     <div class="row" style="margin:16px 0 6px"><h2 style="margin:0">At-large · ${B.chosen.length} of ${B.spots}</h2><span class="spacer"></span>
       ${editable && !confirmed ? `<button class="btn primary sm" id="f-confirm" ${B.chosen.length === B.spots ? '' : 'disabled'}>Confirm the ${B.size} teams</button>` : ''}</div>
-    <div class="small muted" style="margin-bottom:6px">The ${B.spots} at-large spots plus the next 10 teams, in committee order (${COMMITTEE_TEXT}). The line marks the committee's cut. Teams with a losing record can't take an at-large spot.${editable && !confirmed ? ' Check or uncheck teams to set the field.' : ''}</div>
+    <div class="small muted" style="margin-bottom:6px">The ${B.spots} at-large spots plus the next 10 teams, in committee order (${COMMITTEE_TEXT()}). The line marks the committee's cut. Teams with a losing record can't take an at-large spot.${editable && !confirmed ? ' Check or uncheck teams to set the field.' : ''}</div>
     <div class="table-wrap"><table class="sel-table">${head('<th class="num">In</th>')}<tbody>${boardRows}</tbody></table></div>
     ${(() => { const cut = B.order.indexOf(B.board[B.board.length - 1]); const skipped = B.ineligible.filter(t => B.order.indexOf(t) < cut); return skipped.length ? `<p class="small muted" style="margin:8px 0 0"><b>Not eligible (losing record):</b> ${skipped.map(t => `${esc(t)} ${recs[t].w}-${recs[t].l}`).join(', ')}</p>` : ''; })()}
     <p class="small muted" style="margin:8px 0 0">${quadText(Object.keys(s.teams).length)}</p>
   </div>`;
+  // Why each seed sits above the next one: the deciding tier and criteria.
+  // If the commissioner has moved a team above one the committee prefers, say so.
+  const edge = i => {
+    if (i >= field.length - 1) return '';
+    const a = field[i].team, b = field[i + 1].team, c = compareTeams(sheet, a, b);
+    const list = c.won.map(k => (k === 'rpi' ? IX() : COMMITTEE_SHORT[k])).join(', ');
+    const full = c.won.map(k => (k === 'rpi' ? IX() : COMMITTEE_TIERS.flatMap(x => x.items).find(([kk]) => kk === k)[1])).join(', ');
+    if (c.better !== a) return `<span class="edge-flip" title="The committee would put ${esc(b)} ahead (${c.tier ? `Tier ${c.tier}: ${esc(full)}` : IX()})">▼ ${c.tier ? `T${c.tier}` : 'RPI'} favors #${field[i + 1].seed}</span>`;
+    return `<span title="${esc(a)} over ${esc(b)}: ${c.tier ? `Tier ${c.tier}, ${esc(full)}` : straightIndex() ? `higher ${IX()}` : `every tier even, higher ${IX()}`}">${c.tier ? `T${c.tier} · ${esc(list)}` : IX()}</span>`;
+  };
   const seedRows = field.map((f, i) => { const t = f.team, x = Q[t].rec; return `<tr class="seed-row${i < cfg.regionals ? ' host' : ''}${i === cfg.regionals - 1 ? ' host-cut' : ''}" data-seed-i="${i}">
     ${editable ? `<td class="drag-cell"><span class="drag-handle" tabindex="0" role="button" data-drag="${i}" aria-label="Move ${esc(t)} (seed ${f.seed}). Drag, or use the up and down arrow keys" title="Drag to move">⠿</span></td>` : ''}
     <td class="num seed-n">${f.seed}</td><td class="seed-team">${team(t, { rank: false, size: 16 })}${i < cfg.regionals ? ' <span class="badge gold">Host</span>' : ''}${f.bid === 'auto' ? ' <span class="badge auto" title="Automatic qualifier">AQ</span>' : ''}</td>
-    <td class="num">${recs[t].w}-${recs[t].l}</td><td class="num key">${r[t]?.rank ?? ''}</td>${[0, 1, 2, 3].map(k => `<td class="num q${k + 1}${x[k].w + x[k].l ? '' : ' muted'}">${x[k].w}-${x[k].l}</td>`).join('')}<td class="num">${r[t]?.sosRank ?? ''}</td></tr>`; }).join('');
+    <td class="num">${recs[t].w}-${recs[t].l}</td><td class="num key">${r[t]?.rank ?? ''}</td>${[0, 1, 2, 3].map(k => `<td class="num q${k + 1}${x[k].w + x[k].l ? '' : ' muted'}">${x[k].w}-${x[k].l}</td>`).join('')}<td class="num">${r[t]?.sosRank ?? ''}</td><td class="edge">${edge(i)}</td></tr>`; }).join('');
   const seeding = `<div class="card sel-seeds"><h2 style="margin:0 0 4px">Seeds 1–${field.length}</h2>
     ${confirmed ? `<div class="small muted" style="margin-bottom:8px">${editable ? 'Drag a team by its handle (⠿) to move it; on a keyboard, focus the handle and use the arrow keys. ' : ''}The top ${cfg.regionals} host. Regionals are built serpentine (seed 1 with seed ${cfg.regionals * 2}${cfg.perRegional > 2 ? `, ${cfg.regionals * 2 + 1}` : ''}…).</div>
-      <div class="table-wrap"><table class="sel-table seed-table"><thead><tr>${editable ? '<th aria-label="Move"></th>' : ''}<th class="num">Seed</th><th>Team</th><th class="num">Rec</th><th class="num key" title="RPI rank">RPI</th>${QHEAD}<th class="num" title="Strength-of-schedule rank">SOS</th></tr></thead><tbody class="seed-list">${seedRows}</tbody></table></div>
+      <div class="table-wrap"><table class="sel-table seed-table"><thead><tr>${editable ? '<th aria-label="Move"></th>' : ''}<th class="num">Seed</th><th>Team</th><th class="num">Rec</th><th class="num key" title="${IX()} rank">${IX()}</th>${QHEAD}<th class="num" title="Strength-of-schedule rank">SOS</th><th title="Why this team is ahead of the next seed: the deciding tier and the criteria it won there">Over next</th></tr></thead><tbody class="seed-list">${seedRows}</tbody></table></div>
       ${editable ? '<div class="row" style="margin-top:12px;gap:8px"><button class="btn primary" id="f-lock">Announce field & start regionals</button><button class="btn" id="f-unconfirm">Change teams</button></div>' : ''}`
       : `<p class="muted small">Pick the at-large teams and confirm them, then set the seeds here.</p>`}
   </div>`;
@@ -729,7 +775,8 @@ function renderField(root) {
     ${editable ? `<div class="hint">1. Pick the at-large teams (automatic qualifiers are in). 2. Confirm the ${B.size} teams. 3. Order seeds 1–${B.size}; the regional preview updates as you go. 4. Announce the field.<br>${formatSummary(cfg)}</div>` : ''}
     ${confirmed
       ? `<div class="sel-layout seeding">${seeding}${regionalPreview(s, field, podList, r)}</div><details class="card sel-board-wrap" style="margin-top:16px"><summary><b>Selection board</b> <span class="muted small">(automatic qualifiers and the at-large board)</span></summary>${board}</details>`
-      : `<div class="sel-layout picking">${board}${seeding}</div>`}`;
+      : `<div class="sel-layout picking">${board}${seeding}</div>`}
+    <div style="margin-top:16px">${committeeBox()}</div>`;
   if (!editable) return;
   const setField = list => { p.field = list.map((f, i) => ({ ...f, seed: i + 1 })); changed({ progress: false }); };
   $$('[data-al]', root).forEach(cb => (cb.onchange = () => {
@@ -775,13 +822,13 @@ function regionalPreview(s, field, podList, r) {
       ${teams.map((t, k) => { const c = s.teams[t].conference, dup = confs[c].length > 1; return `<div class="reg-prev-row${dup ? ' dup' : ''}">
         <span class="reg-prev-seed">${k + 1}</span><span class="reg-prev-team">${team(t, { rank: false, size: 16 })}</span>
         <span class="reg-prev-conf" title="${esc(c)}">${confLogo(c, 18)}${confInfo(c).logo ? `<span>${esc(confInfo(c).abbr || c)}</span>` : ''}</span>
-        <span class="reg-prev-num" title="National seed / RPI rank">#${seedOf(t)} · ${r[t]?.rank ?? '–'}</span></div>`; }).join('')}
+        <span class="reg-prev-num" title="National seed / ${IX()} rank">#${seedOf(t)} · ${r[t]?.rank ?? '–'}</span></div>`; }).join('')}
       ${dupes.length ? `<div class="reg-prev-warn">⚠ Same conference: ${dupes.map(([c, l]) => `${esc(c)} (${l.length})`).join(', ')}</div>` : ''}
     </div>`;
   }).join('');
   const clashes = podList.filter(teams => new Set(teams.map(t => s.teams[t].conference)).size < teams.length).length;
   return `<aside class="card reg-preview"><h2 style="margin:0 0 4px">Regional preview</h2>
-    <div class="small muted" style="margin-bottom:10px">Seed in the regional, national seed · RPI rank. ${clashes ? `<b class="warn-text">${clashes} regional${clashes > 1 ? 's have' : ' has'} conference rivals together.</b>` : 'No conference rivals share a regional.'} Strongest to weakest regional: ${spread.toFixed(1)} OVR.</div>
+    <div class="small muted" style="margin-bottom:10px">Seed in the regional, national seed · ${IX()} rank. ${clashes ? `<b class="warn-text">${clashes} regional${clashes > 1 ? 's have' : ' has'} conference rivals together.</b>` : 'No conference rivals share a regional.'} Strongest to weakest regional: ${spread.toFixed(1)} OVR.</div>
     <div class="reg-prev-list">${boxes}</div></aside>`;
 }
 

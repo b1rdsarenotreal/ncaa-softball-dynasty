@@ -68,10 +68,17 @@ export async function loadLogoTable({ force = false } = {}) {
   return table;
 }
 
-// Returns a logo URL or null: the commissioner's own logo first, then the list.
-export function logoFor(team, aliases = {}) {
+// Every school in the league has its ESPN team id (js/data.js), so its logo
+// comes straight from ESPN's logo server. The gist list is only a fallback for
+// teams the commissioner adds.
+export const espnLogo = id => (id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png` : null);
+
+// Returns a logo URL or null: the commissioner's own logo first, then the
+// school's ESPN logo, then the list.
+export function logoFor(team, aliases = {}, ids = {}) {
   if (!team) return null;
   if (team.logoOverride) return https(team.logoOverride);
+  if (ids[team.school]) return espnLogo(ids[team.school]);
   const hit = table?.[norm(team.school)] || table?.[norm(aliases[team.school])];
   return hit ? hit.light : null;
 }

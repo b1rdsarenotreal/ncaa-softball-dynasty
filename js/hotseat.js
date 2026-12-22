@@ -7,9 +7,9 @@
 // season cool it. These are suggestions only: nothing changes until the
 // commissioner fires someone.
 
-import { records, rpi, confStandings, regSeasonChamps, rating, indexName, usesNpi } from './standings.js?v=20261221225011';
-import { wsTeams } from './postseason.js?v=20261221225011';
-import { ovr } from './sim.js?v=20261221225011';
+import { records, rpi, rating, indexName, usesNpi, confStandings, regSeasonChamps, isIndependent } from './standings.js?v=20261221234601';
+import { wsTeams } from './postseason.js?v=20261221234601';
+import { ovr } from './sim.js?v=20261221234601';
 
 export const HEAT = {
   fire: { label: 'Fire suggested', min: 2.6 },
@@ -28,7 +28,7 @@ function seasonFacts(season, memo) {
   const pre = Object.fromEntries(Object.values(season.teams).map(t => [t.school, ovr(t.base || t)]));
   const vals = Object.values(pre), avg = vals.reduce((a, b) => a + b, 0) / (vals.length || 1);
   const confPlace = {}, regTitle = new Set();
-  for (const c of new Set(Object.values(season.teams).map(t => t.conference))) {
+  for (const c of new Set(Object.values(season.teams).map(t => t.conference).filter(c => !isIndependent(c)))) {
     const st = confStandings(season, c, reg, r);
     st.forEach((x, i) => { confPlace[x.team] = { pos: i + 1, of: st.length }; });
     for (const t of regSeasonChamps(season, c, reg, r)) regTitle.add(t);
@@ -113,7 +113,7 @@ export function hotSeat(league, year = league.currentYear) {
     if (!reasons.length && !cool.length) reasons.push(gap > 0 ? `Went ${now.w}-${now.l}, a little under the roster's expected ${Math.round(now.exp * 100)}%` : `Went ${now.w}-${now.l}`);
     score = Math.round(score * 10) / 10;
     let level = score >= HEAT.fire.min ? 'fire' : score >= HEAT.hot.min ? 'hot' : score >= HEAT.warm.min ? 'warm' : null;
-    // One season is never enough to recommend a firing.
+    // A coach's first season at the school never gets a firing suggestion.
     if (level === 'fire' && run.length === 1) level = 'hot';
     if (!level) continue;
     const tot = run.reduce((a, s) => ({ w: a.w + s.w, l: a.l + s.l }), { w: 0, l: 0 });

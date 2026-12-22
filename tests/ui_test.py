@@ -25,17 +25,35 @@ try:
         # Mountain West: 8-team double elimination; Southern: double elimination
         pg.goto(url + "#/standings"); pg.wait_for_selector("[data-format]", state="attached")
         open_all = "document.querySelectorAll('details').forEach(d => d.open = true)"
-        for sel, val in [("select[data-format='Mountain West']", "double"), ("select[data-size='Mountain West']", "8"), ("select[data-format='Southern']", "double")]:
+        for sel, val in [("select[data-format='Mountain West']", "double"), ("select[data-size='Mountain West']", "8"), ("select[data-format='Southern']", "double"), ("select[data-weekend='SEC']", "dh-sun")]:
             pg.evaluate(open_all); pg.select_option(sel, val); pg.wait_for_timeout(200)
+        # Standings: every conference at once, or one with the full table and the race
+        assert pg.locator(".st-panel").count() >= 6 and pg.locator(".st-pills a.on", has_text="All conferences").count() == 1
+        pg.click(".st-pills a:has-text('Big Ten')"); pg.wait_for_selector(".st-full")
+        assert pg.locator(".st-race .st-rr").count() >= 5 and pg.locator(".st-leaders a.on").count() == 1, "single conference: race and leaders"
+        assert "Neutral" in pg.locator(".st-full thead").inner_text()
+        pg.screenshot(path=f"{OUT}/01b-standings-solo.png", full_page=True)
         pg.goto(url + "#/schedule"); pg.wait_for_selector(".game")
         pg.click("#w-sim"); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{OUT}/02-schedule.png", full_page=False)
         # open a game and simulate in the editor, then save
+        # Conference games: the whole card border is the conference's color.
+        pg.click(".chip[data-week='10']"); pg.wait_for_selector(".game.conf-game")
+        bd = pg.evaluate("""(() => { const g = document.querySelector('.game.conf-game'), cs = getComputedStyle(g);
+          const probe = document.createElement('i'); probe.style.color = cs.getPropertyValue('--cc'); document.body.append(probe);
+          const want = getComputedStyle(probe).color; probe.remove();
+          return { w: cs.borderLeftWidth, l: cs.borderLeftColor, t: cs.borderTopColor, b: cs.borderBottomColor, want }; })()""")
+        assert bd["w"] == "2px" and bd["l"] == bd["t"] == bd["b"] == bd["want"], f"conference border color: {bd}"
+        dh = pg.evaluate("[...document.querySelectorAll('.game.conf-game')].filter(g => g.querySelector('.ga-conf')?.title.startsWith('SEC ')).map(g => [g.querySelector('.ga-status').textContent.trim(), g.querySelector('.ga-tag').textContent.includes('DH')])")
+        assert dh and all((day == "Sat") == isdh and day in ("Sat", "Sun") for day, isdh in dh), f"SEC: Saturday doubleheader, then Sunday: {dh}"
         pg.goto(url + "#/schedule"); pg.click(".chip[data-week='2']"); pg.wait_for_timeout(200)
-        pg.locator(".game:not(.placeholder)").first.click(); pg.wait_for_selector("dialog[open]")
+        order_js = "[...document.querySelectorAll('.game[data-game]')].map(e => e.dataset.game).join(',')"
+        before = pg.evaluate(order_js)
+        pg.locator(".game:not(.placeholder)").nth(2).click(); pg.wait_for_selector("dialog[open]")
         pg.click("#m-sim"); pg.wait_for_timeout(100)
         pg.screenshot(path=f"{OUT}/03-editor.png")
         pg.click("#m-save"); pg.wait_for_timeout(200)
+        assert pg.evaluate(order_js) == before, "saving a score keeps every game in its place"
         # manual entry with extra inning
         pg.locator(".game:not(.placeholder)").nth(3).click(); pg.wait_for_selector("dialog[open]")
         pg.click("#m-addinn")
@@ -58,7 +76,11 @@ try:
         pg.fill("input[data-side=home][data-inn='6']", "3")  # changing runs clears the estimate
         assert pg.input_value("#m-awayH") == "", "changing runs clears estimated hits"
         pg.click("#m-save"); pg.wait_for_timeout(200)
-        pg.locator(".game:not(.placeholder)").nth(4).click(); pg.wait_for_selector("dialog[open]")
+        pg.locator(".game:not(.placeholder)").nth(4).click(); pg.wait_for_selector("dialog[open] .bx")
+        # a played game opens as a box score; Edit score opens the editor
+        box = pg.locator("dialog[open]").inner_text().lower()
+        assert "edit score" in box and "where" in box and pg.locator("dialog[open] .bx-ls").count() == 1, "box score view"
+        pg.click("#bx-edit"); pg.wait_for_selector("#m-grid input")
         saved = [pg.input_value(f"#m-{k}") for k in ("awayH", "homeH", "awayE", "homeE")]
         print("estimated H/E on save:", saved)
         assert int(saved[0]) > 0 and int(saved[1]) > 0, "blank hits estimated on save"
@@ -74,6 +96,8 @@ try:
         assert "Priya Raman's ballot" in pg.content()
         pg.screenshot(path=f"{OUT}/05-poll.png", full_page=True)
         assert pg.locator(".dropped").count() + pg.get_by_text("No teams dropped out").count() >= 1, "dropped-out list shown"
+        assert pg.locator(".pb-row").count() >= 15 and pg.locator(".pb-row .pb-bar").count() >= 15, "the poll as a board with points bars"
+        pg.click("#p-edit"); pg.wait_for_selector(".poll-table"); pg.click("#p-cancel"); pg.wait_for_selector(".pb-row")
         pg.click("[data-tab=rpi]"); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{OUT}/06-rpi.png")
         pg.click("[data-tab=sos]"); pg.wait_for_timeout(200)
@@ -84,6 +108,8 @@ try:
         pg.screenshot(path=f"{OUT}/06c-bracketology.png", full_page=True)
         pg.click("[data-tab=poll]"); pg.wait_for_timeout(200)
         pg.goto(url + "#/postseason"); pg.wait_for_timeout(300)
+        assert pg.locator(".ps-stage.now", has_text="Conference tournaments").count() == 1, "overview tracker marks conference tournaments as under way"
+        pg.click("[data-pt=conf]"); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{OUT}/07-conf-tourneys.png", full_page=True)
         # change a tournament host
         sel = pg.locator("select[data-host='Big South']")
@@ -104,7 +130,7 @@ try:
         out_team = boxes.nth(checked[-1]).get_attribute("data-al"); in_team = boxes.nth(unchecked[0]).get_attribute("data-al")
         boxes.nth(checked[-1]).uncheck(); pg.wait_for_timeout(200)
         assert pg.locator("#f-confirm").is_disabled(), "confirm needs every spot filled"
-        pg.locator(f"input[data-al='{in_team}']").check(); pg.wait_for_timeout(200)
+        pg.locator(f'input[data-al="{in_team}"]').check(); pg.wait_for_timeout(200)
         pg.click("#f-confirm"); pg.wait_for_timeout(300)
         seeds = pg.evaluate("[...document.querySelectorAll('.seed-row .team-link')].map(a => a.title)")
         assert len(seeds) == 64 and in_team in seeds and out_team not in seeds, f"field follows the picks {in_team} {out_team} {seeds}"
@@ -141,6 +167,21 @@ try:
         assert "Devon Park" in pg.content() and "Oklahoma City, Oklahoma" in pg.content(), "WCWS venue"
         champ = pg.locator(".banner .big").first.text_content()
         print("champion:", champ)
+        pg.click("[data-pt=overview]"); pg.wait_for_timeout(300)
+        assert pg.locator(".banner").count() == 0 and champ in pg.locator(".ps-champ h2").inner_text(), "overview champion banner"
+        assert pg.locator(".ps-tile").count() >= 4 + 1, "overview tiles for regionals and the WCWS"
+        pg.screenshot(path=f"{OUT}/10b-overview.png", full_page=True)
+        pg.click("[data-pt=bracket]"); pg.wait_for_timeout(300)
+        assert pg.locator(".nb.nb-8").count() == 1 and pg.locator(".nb-pod").count() == 16 + 8 + 2, "64-team bracket: 16 regionals, 8 super regionals and the two WCWS brackets"
+        seeds = pg.evaluate("[...document.querySelectorAll('.nb-seed')].map(e => e.textContent.trim()).filter(Boolean).map(Number)")
+        assert seeds and max(seeds) <= 16, seeds
+        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
+        assert pg.locator(".nb-detail:not([hidden]) .bk-node .bgame").count() >= 4, "a regional opens its bracket in the middle"
+        assert pg.locator(".nb-rec").first.inner_text().count("–") == 1, "pods show records"
+        pg.click(".nb-detail [data-close]"); pg.wait_for_timeout(150)
+        assert pg.locator(".nb-detail[hidden]").count() == 1, "the bracket view closes"
+        pg.locator("[data-pod]").first.click(); pg.wait_for_timeout(200)
+        pg.screenshot(path=f"{OUT}/10c-bracket.png", full_page=True)
         pg.goto(url + "#/team/" + champ); pg.wait_for_timeout(400)
         pg.screenshot(path=f"{OUT}/11-team.png", full_page=True)
         pg.click("[data-ttab=history]"); pg.wait_for_timeout(250)
@@ -186,7 +227,10 @@ try:
             pg.select_option(f"select[data-dconf='{t}']", "Summit"); pg.wait_for_timeout(150)
         pg.click("button[data-addto='Summit']"); pg.fill("#f-school", "Le Moyne"); pg.fill("#f-coach", "Pat Casey"); pg.click("#f-save"); pg.wait_for_timeout(300)
         # Coaching carousel: San Diego State hires Mercer's coach, Mercer hires someone new
-        pg.click("button[data-hire='San Diego State']"); pg.wait_for_selector("dialog[open] .cand")
+        pg.click("button[data-hire='San Diego State']"); pg.wait_for_selector("dialog[open] .short-list .cand")
+        assert pg.locator("dialog[open] .short-list .cand").count() >= 4, "a shortlist of candidates"
+        pg.screenshot(path=f"{OUT}/15a-shortlist.png")
+        pg.click("dialog[open] details summary")
         pg.locator("dialog[open] .cand", has_text="Chris Kuhlmeyer").locator("[data-pick]").click(); pg.wait_for_timeout(300)
         assert pg.locator(".job", has_text="Mercer").count() == 1, "Mercer job is open"
         assert "leaves Mercer for" in pg.locator(".moves").inner_text(), "move logged"
@@ -198,9 +242,12 @@ try:
         row = pg.locator(".off-table tr", has_text="Nevada").first
         assert row.locator("td").nth(2).inner_text().strip() == "Real", "ratings come from the real season"
         off0 = int(row.locator("input[data-drate='off']").input_value())
-        row.scroll_into_view_if_needed(); y0 = pg.evaluate("scrollY")
+        # Let logos settle (their fallbacks change row heights), then check the
+        # row stays where it is on screen.
+        row.scroll_into_view_if_needed(); pg.wait_for_timeout(800); row.scroll_into_view_if_needed(); y0 = row.bounding_box()["y"]
         row.locator("[data-step='1'][data-k='off']").click(); pg.wait_for_timeout(200)
-        assert abs(pg.evaluate("scrollY") - y0) <= 40, "page stays put after + (the row updates in place)"
+        y1 = pg.locator(".off-table tr", has_text="Nevada").first.bounding_box()["y"]
+        assert abs(y1 - y0) <= 40, f"page stays put after + (the row updates in place): {y0} -> {y1}"
         row = pg.locator(".off-table tr", has_text="Nevada").first
         assert int(row.locator("input[data-drate='off']").input_value()) == min(99, off0 + 1), "commissioner can still change ratings"
         assert pg.evaluate("Math.max(...[...document.querySelectorAll('.off-conf .table-wrap')].map(w => w.scrollWidth - w.clientWidth))") <= 1, "offseason tables fit without sideways scrolling"
@@ -242,7 +289,14 @@ try:
         pg.click("[data-pt=mcws]"); pg.wait_for_timeout(300)
         assert "Bracket A" in pg.content() and "Bracket B" in pg.content() and "Championship Series" in pg.content()
         pg.screenshot(path=f"{OUT}/16h-mcws8.png", full_page=True)
-        assert tabs.index("Participants") == tabs.index("Super Regionals") + 1, tabs
+        assert tabs.index("Bracket") == tabs.index("Super Regionals") + 1 and tabs.index("Participants") == tabs.index("Bracket") + 1, tabs
+        pg.click("[data-pt=bracket]"); pg.wait_for_timeout(300)
+        assert pg.locator(".nb.nb-8").count() == 1 and pg.locator(".nb-pod").count() == 16 + 8 + 2, "16 regionals, 8 supers, Bracket A and B"
+        seeds = pg.evaluate("[...document.querySelectorAll('.nb-seed')].map(e => e.textContent.trim()).filter(Boolean).map(Number)")
+        assert sorted(set(seeds)) == list(range(1, 17)), seeds
+        pg.screenshot(path=f"{OUT}/16j-bracket.png", full_page=True)
+        pg.click("[data-pt=overview]"); pg.wait_for_timeout(300)
+        assert pg.locator(".ps-stage").count() == 6 and pg.locator(".ps-stage.champ").count() == 1, "tracker with super regionals and a champion"
         pg.click("[data-pt=participants]"); pg.wait_for_timeout(300)
         assert pg.locator("table.participants tbody tr").count() == 8, "eight WCWS participants"
         assert "8 of 8 spots filled" in pg.content()
@@ -301,7 +355,7 @@ try:
             for path in pages:
                 lp.goto(url + path); lp.wait_for_timeout(250)
                 if path == "#/postseason":
-                    for tab in ["conf", "field", "regionals", "participants", "mcws"]:
+                    for tab in ["overview", "conf", "field", "regionals", "bracket", "participants", "mcws"]:
                         if lp.locator(f"[data-pt={tab}]").count():
                             lp.click(f"[data-pt={tab}]"); lp.wait_for_timeout(150)
                             r = lp.evaluate(CHECK)

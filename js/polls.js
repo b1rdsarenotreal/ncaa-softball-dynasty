@@ -8,11 +8,16 @@
 // leans a little according to a built-in personality: some trust talent,
 // some trust numbers, some punish bad losses, some watch one conference
 // closely. The leans are small, so the poll stays close to a consensus.
-// Personalities live here in the code and aren't editable in the app.
-// The commissioner can still edit any published poll.
+// The 23 built-in personalities live here in the code. The commissioner can
+// add more voters, each with a random personality (stored in the season's
+// settings, so they carry into later seasons), remove added voters, and
+// edit any published poll.
 
-import { rng, normal, hashStr, clamp } from './util.js?v=20261221225011';
-import { records, rpi, isFinal, winnerOf, rating, indexName, usesNpi } from './standings.js?v=20261221225011';
+// Each week also counts on its own: what the week's results did to a
+// résumé, and head to head (a ranked team that beats a ranked team a few
+// spots above it goes above it).
+import { rng, normal, hashStr, clamp } from './util.js?v=20261221234601';
+import { records, rpi, rating, indexName, usesNpi, isFinal, winnerOf } from './standings.js?v=20261221234601';
 
 export const DEFAULT_POLL_SIZE = 25;
 export const POLL_SIZES = [10, 15, 20, 25];
@@ -53,6 +58,57 @@ export const VOTER_PANEL = [
   { id: 'v23', name: 'Frank Lacey', outlet: 'Coastal Chronicle', style: 'Regional voter. Keeps a close eye on the {conf}.', ...P({ region: 4, regionBoost: 0.08 }) },
 ];
 export const VOTERS = VOTER_PANEL.length;
+
+// The whole panel for a season: the built-in voters plus any added ones.
+export function votersOf(season) {
+  return [...VOTER_PANEL, ...(season?.settings?.extraVoters || [])];
+}
+
+// ---------- added voters with a random personality ----------
+const FIRST = ['Avery', 'Bo', 'Cal', 'Dee', 'Eli', 'Fran', 'Gus', 'Hollis', 'Ines', 'Jo', 'Kip', 'Lou', 'Mack', 'Nell', 'Otis', 'Pia', 'Quinn', 'Rory', 'Sal', 'Tess', 'Uma', 'Vic', 'Wade', 'Xavi', 'Yara', 'Zeke', 'Bianca', 'Cody', 'Darnell', 'Elena', 'Felix', 'Greta', 'Hector', 'Isla', 'Jonah', 'Keiko', 'Luis', 'Maeve', 'Nico', 'Odette', 'Pedro', 'Rosa', 'Silas', 'Tamsin', 'Vera', 'Wes'];
+const LAST = ['Abbott', 'Barrera', 'Castillo', 'Delaney', 'Ellison', 'Fontaine', 'Gallagher', 'Holloway', 'Ibarra', 'Jansen', 'Kaplan', 'Lockhart', 'Maddox', 'Nakamura', 'Okafor', 'Pruett', 'Quintero', 'Ramsey', 'Sandoval', 'Tolliver', 'Underwood', 'Valdez', 'Whitaker', 'Yates', 'Zamora', 'Brennan', 'Cardenas', 'Dorsey', 'Escobar', 'Farrow', 'Greer', 'Hartley', 'Iverson', 'Keane', 'Lindgren', 'Marsh', 'Novak', 'Ortega', 'Pierce', 'Rhodes', 'Stroud', 'Thorne', 'Voss', 'Wilder'];
+const OUTLETS = ['Bleacher Bulletin', 'Infield Fly Media', 'Box Seat Digest', 'Rally Cap Radio', 'Line Drive Daily', 'Backstop Blog', 'Ninth Inning News', 'Bullpen Report', 'County Courier', 'Metro Sports Desk', 'Sunday Sports Page', 'Prairie Press', 'Harbor Herald', 'Capital Sports Wire', 'Upper Deck Journal', 'The Scorecard', 'Basepath Network', 'Pitch Count Podcast', 'Ridgeline Register', 'Tri-County Times'];
+// Personality types; each new voter gets one, with its numbers nudged a little.
+const ARCHETYPES = [
+  { style: 'Old school. Trusts proven programs and is slow to move teams.', p: { talent: 0.25, loyalty: 1.3, noise: 0.08 } },
+  { style: 'Numbers first. Leans on the RPI or NPI and strength of schedule.', p: { talent: -0.2, rpi: 0.72, sos: 0.13, loyalty: 0.85 } },
+  { style: 'Regional voter. Gives the {conf} a little extra credit.', p: { regionBoost: 0.08 }, region: true },
+  { style: 'Consensus voter. Rarely far from the field.', p: { noise: 0.05 } },
+  { style: 'Reacts to last week. Big weeks move teams up fast.', p: { recency: 0.18, loyalty: 0.75, noise: 0.12 } },
+  { style: 'Punishes bad losses.', p: { losses: 0.12 } },
+  { style: 'Win-loss record above all.', p: { talent: -0.15, rpi: 0.25 } },
+  { style: 'Rewards teams that play tough schedules.', p: { sos: 0.15, rpi: 0.6 } },
+  { style: 'Talent evaluator. Ranks the best rosters, records aside.', p: { talent: 0.3, loyalty: 1.1 } },
+  { style: 'Steady. Rarely moves a team more than a spot or two.', p: { loyalty: 1.4, noise: 0.06 } },
+  { style: 'Wildcard. Their ballot is the hardest to predict.', p: { noise: 0.2 } },
+  { style: 'Likes hot teams. Streaks and big weeks count.', p: { recency: 0.14, loyalty: 0.85 } },
+  { style: 'Résumé voter. Moves to results early in the season.', p: { talent: -0.25, rpi: 0.45 } },
+];
+// A new voter with a random name, outlet and personality, added to the
+// season's panel. Returns the voter.
+export function addRandomVoter(season, random = Math.random) {
+  season.settings.extraVoters ||= [];
+  const panel = votersOf(season);
+  const pick = a => a[Math.floor(random() * a.length)];
+  let name = '';
+  for (let i = 0; i < 50 && (!name || panel.some(v => v.name === name)); i++) name = `${pick(FIRST)} ${pick(LAST)}`;
+  const a = pick(ARCHETYPES);
+  const jig = (x, d) => Math.round((x + (random() - 0.5) * d) * 1000) / 1000;
+  const base = P(a.p);
+  const p = { talent: jig(base.talent, 0.1), rpi: clamp(jig(base.rpi, 0.1), 0.2, 0.8), sos: Math.max(0, jig(base.sos, 0.04)), loyalty: clamp(jig(base.loyalty, 0.15), 0.6, 1.5),
+    recency: Math.max(0, jig(base.recency, 0.05)), losses: Math.max(0, jig(base.losses, 0.04)), regionBoost: a.region ? clamp(jig(base.regionBoost, 0.03), 0.05, 0.11) : 0,
+    region: a.region ? Math.floor(random() * 12) : null, noise: clamp(jig(base.noise, 0.04), 0.04, 0.22) };
+  const used = new Set(panel.map(v => v.id));
+  let n = season.settings.extraVoters.length + 1;
+  while (used.has(`x${n}`)) n++;
+  const outlets = OUTLETS.filter(o => !panel.some(v => v.outlet === o));
+  const v = { id: `x${n}`, name, outlet: pick(outlets.length ? outlets : OUTLETS), style: a.style, added: true, ...p };
+  season.settings.extraVoters.push(v);
+  return v;
+}
+export function removeVoter(season, id) {
+  season.settings.extraVoters = (season.settings.extraVoters || []).filter(v => v.id !== id);
+}
 
 // The conference a regional voter covers this season (by position, so it
 // still works after conferences are renamed or added).
@@ -111,7 +167,7 @@ export function powerRatings(season, filter = null) {
 // Résumé: every win counts, more against a strong opponent; every loss costs,
 // less against a strong opponent, but losses weigh as much as wins. Covers
 // the whole season to date.
-const INERTIA = 0.2;
+const INERTIA = 0.3;
 const quality = r => Math.max(0, Math.min(2.5, (r + 1.5) / 2.5));
 export function resumeScores(season, power, filter = null) {
   const out = Object.fromEntries(Object.keys(season.teams).map(t => [t, 0]));
@@ -140,8 +196,11 @@ function pollInputs(season, week) {
   const zR = zmap(Object.fromEntries(teams.map(t => [t, r[t].rpi])));
   const zS = zmap(Object.fromEntries(teams.map(t => [t, r[t].sos || 0])));
   const played = teams.reduce((n, t) => n + recs[t].w + recs[t].l, 0) / (teams.length || 1);
-  // Strength carries most of the weight early, résumé more as games are played.
-  const strengthW = Math.max(0.35, 0.7 - played * 0.015);
+  // Team rating carries most of the weight in the preseason and the first
+  // weeks (85%), fading as the season goes on to 20% at its end; the résumé
+  // takes the rest.
+  const progress = played / seasonLength(season);
+  const strengthW = clamp(0.85 - 0.65 * progress, 0.2, 0.85);
   return { teams, recs, r, power, res, zP, zQ, zR, zS, played, strengthW };
 }
 
@@ -153,11 +212,40 @@ export function teamScores(season, week, { postBonus = null } = {}) {
   return { scores: out, recs, rpi: r };
 }
 
+// Losing records. Voters mark a team down for a record under about .600,
+// hardly at all in the first weeks and fully from 40% of the season on, and once a team has played about a fifth of
+// its season (`recordGate`), one with a losing record goes to the bottom of
+// every ballot: it's ranked only when there aren't enough teams at .500 or
+// better to fill the poll (a sport with few teams).
+const RECORD_PENALTY = 4, RECORD_PAR = 0.6;
+const pctOf = r => { const n = r.w + r.l + (r.t || 0); return n ? (r.w + (r.t || 0) / 2) / n : 0.5; };
+// Regular-season games per team (the schedule's average).
+export function seasonLength(season) {
+  const n = {};
+  for (const g of season.games) if (g.type === 'regular') { n[g.home] = (n[g.home] || 0) + 1; n[g.away] = (n[g.away] || 0) + 1; }
+  const v = Object.values(n);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 25;
+}
+const recordGate = season => Math.max(5, Math.round(0.2 * seasonLength(season)));
+export function recordRules(season, recs) {
+  const gate = recordGate(season), len = seasonLength(season);
+  const penalty = {}, barred = new Set();
+  for (const [t, r] of Object.entries(recs)) {
+    const n = r.w + r.l + (r.t || 0), pct = pctOf(r);
+    // Barely anything after a week or two (a top team swept by another good
+    // team stays ranked); the full mark-down from 40% of the season on.
+    penalty[t] = Math.min(1, n / len / 0.4) ** 2 * RECORD_PENALTY * Math.max(0, RECORD_PAR - pct);
+    if (n >= gate && pct < 0.5) barred.add(t);
+  }
+  return { penalty, barred };
+}
+
 export function generatePoll(season, week, { final = false, postBonus = null } = {}) {
   const size = pollSizeOf(season);
   const wk = final ? 99 : week;
   const inp = pollInputs(season, wk);
   const { teams, recs, zP, zQ, zR, zS, played, strengthW } = inp;
+  const { penalty, barred } = recordRules(season, recs);
   const prev = final ? season.polls?.[Math.max(...Object.keys(season.polls).filter(k => k !== 'final').map(Number))] : previousPoll(season, week);
   const prevRank = {};
   prev?.ranks.forEach((x, i) => { prevRank[x.team] = i + 1; });
@@ -175,6 +263,17 @@ export function generatePoll(season, week, { final = false, postBonus = null } =
     }
   }
   const zWeek = zmap(weekNet);
+  // What this week did to each résumé (a big win moves a team, a bad week
+  // costs it), which every voter weighs, not just the season totals.
+  let zDelta = null;
+  if (!final && week > 0) {
+    const before = resumeScores(season, inp.power, g => g.week <= week - 1);
+    zDelta = zmap(Object.fromEntries(teams.map(t => [t, inp.res[t] - before[t]])));
+  }
+  // Head to head: a ranked team that won this week's meeting (more wins than
+  // losses against that team) with a ranked team at most H2H_GAP (5) spots above
+  // it goes above that team on every ballot.
+  const h2h = headToHead(season, week, prevRank, final);
   const weekW = {}, weekL = {};
   if (!final && week > 0) for (const g of season.games) {
     if (g.week !== week || !isFinal(g)) continue;
@@ -183,7 +282,8 @@ export function generatePoll(season, week, { final = false, postBonus = null } =
   }
 
   const pts = {}, fp = {}, ballots = {};
-  for (const v of VOTER_PANEL) {
+  const panel = votersOf(season);
+  for (const v of panel) {
     const vconf = voterConference(season, v);
     const noise = rng(hashStr(`${v.id}|${season.year}|${final ? 'final' : week}`));
     // Personality: how much strength vs résumé, and how much of the résumé is RPI.
@@ -193,17 +293,24 @@ export function generatePoll(season, week, { final = false, postBonus = null } =
       const resume = played ? (1 - rpiMix) * zQ[t] + rpiMix * zR[t] : 0;
       let sc = sw * zP[t] + (1 - sw) * resume;
       sc += v.sos * zS[t] * Math.min(1, played / 20);
-      // Voters remember last week's poll a little (loyal ones more).
+      // Voters remember last week's poll (loyal ones more).
       if (prevRank[t]) sc += INERTIA * v.loyalty * (prevSize + 1 - prevRank[t]) / prevSize;
       sc += v.recency * zWeek[t];
+      // The week's résumé change, capped so one big week can't throw a team
+      // across the poll (Nov. 2026: the owner found the moves too big).
+      if (zDelta) sc += WEEK_WEIGHT * clamp(zDelta[t], -1.5, 1.5);
       sc -= v.losses * badLosses[t];
       if (vconf && season.teams[t].conference === vconf) sc += v.regionBoost;
       sc += postBonus?.[t] || 0;
+      sc -= penalty[t] || 0;
       sc += normal(noise) * v.noise;
       return [t, sc];
     }).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     // No voter moves a ranked team up after a losing week.
-    const ballot = holdLosers(full, prevRank, weekW, weekL).slice(0, size);
+    const ballot = holdLosers(applyHeadToHead(full, h2h), prevRank, weekW, weekL);
+    // Losing records last (they still fill the poll in a small sport).
+    ballot.sort((a, b) => barred.has(a) - barred.has(b));
+    ballot.splice(size);
     ballots[v.id] = ballot;
     ballot.forEach((t, i) => { pts[t] = (pts[t] || 0) + size - i; if (i === 0) fp[t] = (fp[t] || 0) + 1; });
   }
@@ -215,13 +322,13 @@ export function generatePoll(season, week, { final = false, postBonus = null } =
   if (final && season.post?.champion) {
     const c = season.post.champion;
     order = [c, ...order.filter(t => t !== c)];
-    pts[c] = VOTERS * size; fp[c] = VOTERS;
+    pts[c] = panel.length * size; fp[c] = panel.length;
     for (const t of Object.keys(fp)) if (t !== c) fp[t] = 0;
     for (const id of Object.keys(ballots)) ballots[id] = [c, ...ballots[id].filter(t => t !== c)].slice(0, size);
   }
   const rec = t => `${recs[t].w}-${recs[t].l}`;
   return {
-    week: final ? 'final' : week, voters: VOTERS, size, edited: false, ballots,
+    week: final ? 'final' : week, voters: panel.length, size, edited: false, ballots,
     ranks: order.slice(0, size).map(t => ({ team: t, pts: pts[t], fp: fp[t] || 0, record: rec(t) })),
     others: order.slice(size).filter(t => pts[t] > 0).map(t => ({ team: t, pts: pts[t], record: rec(t) })),
   };
@@ -279,4 +386,32 @@ export function pollRankMap(poll) {
   const m = {};
   poll?.ranks.forEach((x, i) => { m[x.team] = i + 1; });
   return m;
+}
+
+const WEEK_WEIGHT = 0.07, H2H_GAP = 5;
+function headToHead(season, week, prevRank, final) {
+  if (final || week <= 0) return [];
+  const pair = {};
+  for (const g of season.games) {
+    if (g.week !== week || !isFinal(g) || !prevRank[g.home] || !prevRank[g.away]) continue;
+    const w = winnerOf(g);
+    if (!w) continue;
+    const [a, b] = [g.home, g.away].sort(), k = `${a}|${b}`;
+    (pair[k] ||= { a, b, n: 0 }).n += w === a ? 1 : -1;
+  }
+  const out = [];
+  for (const { a, b, n } of Object.values(pair)) {
+    if (!n) continue;
+    const [win, lose] = n > 0 ? [a, b] : [b, a];
+    if (prevRank[win] > prevRank[lose] && prevRank[win] - prevRank[lose] <= H2H_GAP) out.push([win, lose]);
+  }
+  return out;
+}
+function applyHeadToHead(order, pairs) {
+  const list = [...order];
+  for (const [win, lose] of pairs) {
+    const i = list.indexOf(win), j = list.indexOf(lose);
+    if (i > j && j >= 0) { list.splice(i, 1); list.splice(j, 0, win); }
+  }
+  return list;
 }

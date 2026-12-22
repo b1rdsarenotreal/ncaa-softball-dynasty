@@ -6,8 +6,8 @@
 // entered by the commissioner. After the last real season, the app builds
 // its own schedules and ratings develop as usual.
 
-import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261221225011';
-import { blankGame } from './schedule.js?v=20261221225011';
+import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261221234601';
+import { blankGame } from './schedule.js?v=20261221234601';
 import S2021 from './real/2021.js';
 import S2022 from './real/2022.js';
 import S2023 from './real/2023.js';
@@ -86,6 +86,13 @@ export function realSchedule(season) {
     if (list.length < 2) continue;
     const sid = `${season.year}-r${n++}`;
     for (const g of list) g.series = sid;
+    // Two games on one day are a doubleheader: Game 1, then Game 2.
+    const byDay = {};
+    for (const g of list) (byDay[g.day] ||= []).push(g);
+    for (const same of Object.values(byDay)) {
+      if (same.length < 2) continue;
+      same.forEach((g, i) => { g.dh = i + 1; g.order = ORDER[g.day] + i / same.length; });
+    }
   }
   return games;
 }

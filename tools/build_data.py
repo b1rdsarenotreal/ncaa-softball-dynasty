@@ -10,7 +10,7 @@ gap. OFF / PIT / DEF are spread around that overall rating by a fixed,
 per-school pattern (the CSV has no hitting/pitching split), keeping
 OVR = 40% OFF + 40% PIT + 20% DEF.
 """
-import csv, hashlib, json, os, sys
+import re, csv, hashlib, json, os, sys
 
 # Conference moves that took effect July 2025, before the 2026 season.
 REALIGN_2026 = {
@@ -93,9 +93,13 @@ def main(csv_path, teams_path):
            '// ratings from the ratings file (ELO, TSR and PCR), used for leagues that',
            '// don\'t follow the real seasons. Built by tools/build_data.py.',
            '', 'export const START_YEAR = 2021;', '', 'export const CONFERENCES = {']
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for c in sorted(CONFERENCES):
         ab, col = CONFERENCES[c]
-        out.append(f'  {json.dumps(c)}: {{ abbr: {json.dumps(ab)}, color: {json.dumps(col)} }},')
+        # Conference logos (from PEAR) live in img/conf/<slug>.png.
+        slug = re.sub(r'[^a-z0-9-]', '', c.lower().replace(' ', '-'))
+        logo = f', logo: "img/conf/{slug}.png"' if os.path.exists(os.path.join(root, 'img', 'conf', slug + '.png')) else ''
+        out.append(f'  {json.dumps(c)}: {{ abbr: {json.dumps(ab)}, color: {json.dumps(col)}{logo} }},')
     out += ['};', '', '// [school, conference, abbr, mascot, color, altColor, OFF, PIT, DEF]', 'const T = [']
     for t in teams:
         out.append('  [' + ', '.join(json.dumps(x, ensure_ascii=False) for x in t[:9]) + '],')
@@ -114,6 +118,15 @@ def main(csv_path, teams_path):
     out += ['};', '', "// Every school's ESPN team id: its logo is https://a.espncdn.com/i/teamlogos/ncaa/500/<id>.png", 'export const ESPN_IDS = {']
     for school, *_ in all_info:
         out.append(f'  {json.dumps(school, ensure_ascii=False)}: {espn[school]},')
+    out += ['};', '', "// Home fields: [stadium, city], each school's most-used home field in the",
+            '// real schedules (data/sites.txt, from tools/build_sites.py). Every field can',
+            '// be edited on the team page.', 'export const SITES = {']
+    sites = {}
+    for line in open(os.path.join(os.path.dirname(teams_path), 'sites.txt'), encoding='utf-8'):
+        p = line.rstrip('\n').split('|')
+        if len(p) >= 3: sites[p[0]] = [p[1], p[2]]
+    for school, *_ in all_info:
+        if school in sites: out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps(sites[school], ensure_ascii=False)},')
     out += ['};', '', '// Head coaches (2026; editable in the app).', 'export const COACHES = {']
     for school, abbr, mascot, color, alt, coach in all_info:
         out.append(f'  {json.dumps(school, ensure_ascii=False)}: {json.dumps(coach, ensure_ascii=False)},')

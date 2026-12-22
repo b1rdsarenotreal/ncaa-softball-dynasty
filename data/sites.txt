@@ -1,0 +1,312 @@
+Abilene Christian|Poly Wells Field|Abilene, Texas|32.47|-99.72
+Akron|Lee R. Jackson Field|Akron, Ohio|41.04|-81.52
+Alabama|Rhoads Stadium|Tuscaloosa, Ala.|33.20|-87.56
+Alabama A&M|Bulldog Field|Huntsville, Ala.|34.73|-86.57
+Alabama State|Barbara Williams|Montgomery, Ala.|32.37|-86.31
+Alcorn State|Alcorn Softball Complex|Lorman, Miss.|31.84|-91.10
+App State|Sywassink/Lloyd|Boone, N.C.|36.21|-81.67
+Arizona|Hillenbrand Stadium|Tucson, Ariz.|32.21|-110.97
+Arizona State|Farrington Stadium|Tempe, Ariz.|33.43|-111.93
+Arkansas|Bogle Park|Fayetteville, Ark.|36.05|-94.15
+Arkansas-Pine Bluff|Torii Hunter Complex|Pine Bluff, Ark.|34.22|-92.00
+Army|AWP Softball Complex|West Point, N.Y.|41.39|-73.97
+Auburn|Jane B. Moore Field|Auburn, Ala.|32.60|-85.49
+Austin Peay|Cathi Maynard Park|Clarksville, Tenn.|36.52|-87.35
+BYU|Gail Miller Field|Provo, Utah|40.23|-111.68
+Ball State|BSU Softball Complex|Muncie, Ind.|40.17|-85.38
+Baylor|Getterman Stadium|Waco, Texas|31.55|-97.14
+Bellarmine|Knights Field|Louisville, Ky.|38.24|-85.76
+Belmont|ES Rose Park|Nashville, Tenn.|36.17|-86.78
+Bethune-Cookman|Sunnyland Park|Daytona Beach, Fla.|29.20|-81.04
+Binghamton|Vestal Parkway East|Vestal, N.Y.|42.08|-76.01
+Boise State|Dona Larsen Park|Boise, Idaho|43.61|-116.20
+Boston College|Harrington Athletics Village|Brighton, Mass.|42.35|-71.16
+Boston University|BU Softball Field|Boston, Mass.|42.36|-71.07
+Bowling Green|Meserve Field|Bowling Green, Ohio|41.38|-83.65
+Bradley|OSF Healthcare Field|Peoria, Ill.|40.69|-89.60
+Brown|Brown Softball Field|Providence, R.I.|41.83|-71.41
+Bryant|Conaty Park|Smithfield, R.I.|41.90|-71.52
+Bucknell|Becker Field|Lewisburg, Pa.|40.97|-76.91
+Buffalo|Nan Harvey Field|BUFFALO, N.Y.|42.90|-78.88
+Butler|Butler Softball Field|Indianapolis, Ind.|39.94|-86.14
+CSU Bakersfield|RR Softball Complex|Bakersfield, Calif.|35.39|-119.02
+Cal Baptist|John C. Funk Stadium|Riverside, Calif.|33.99|-117.37
+Cal Poly|Bob Janssen Field|San Luis Obispo, Calif.|35.26|-120.65
+Cal State Fullerton|Anderson Family Field|Fullerton, Calif.|33.88|-117.90
+Cal State Northridge|Matador Diamond|Northridge, Calif.|34.24|-118.55
+California|Viking Field|Saratoga, Calif.|37.27|-122.02
+Campbell|Amanda Littlejohn Stadium|Buies Creek, N.C.|35.41|-78.74
+Canisius|Demske Sports Complex|Buffalo, N.Y.|42.90|-78.88
+Central Arkansas|Shock Stadium|Conway, Ark.|35.08|-92.42
+Central Connecticut|CCSU Softball Field|New Britain, Conn.|41.66|-72.78
+Central Michigan|Margo Jonker Stadium|Mount Pleasant, Mich.|43.60|-84.78
+Charleston|Patriots Point|Mt. Pleasant, S.C.|32.82|-79.85
+Charleston Southern|CSU Softball Field|Charleston, S.C.|32.96|-79.87
+Charlotte|Sue M. Daughtridge Stadium|Charlotte, N.C.|35.23|-80.84
+Chattanooga|Jim Frost Stadium|Chattanooga, Tenn.|35.05|-85.31
+Clemson|McWhorter Stadium|Clemson, S.C.|34.68|-82.83
+Cleveland State|Viking Field|Cleveland, Ohio|41.49|-81.68
+Coastal Carolina|St. John Stadium|Conway, S.C.|33.87|-79.06
+Colgate|Eaton Street Complex|Hamilton, N.Y.|42.82|-75.54
+Colorado State|Ram Field|Fort Collins, Colo.|40.58|-105.10
+Columbia|Columbia Softball Stadium|New York, N.Y.|40.75|-74.00
+Coppin State|CSU Softball Complex|Baltimore, Md.|39.17|-76.65
+Cornell|Niemand-Robison Field|Ithaca, N.Y.|42.45|-76.49
+Creighton|CU Softball Stadium|Omaha, Neb.|41.26|-95.94
+Dartmouth|Dartmouth Softball Park|Hanover, N.H.|43.70|-72.28
+Dayton|UD Softball Stadium|Dayton, Ohio|39.77|-84.10
+DePaul|Cacciatore Stadium|Chicago, Ill.|41.89|-87.62
+Delaware|Delaware Diamond|Newark, Del.|39.63|-75.70
+Delaware State|DSU Softball Field|Dover, Del.|39.16|-75.54
+Detroit Mercy|Buysse Ballpark|Detroit, Mich.|42.35|-83.06
+Drake|Buel Field|Des Moines, Iowa|41.60|-93.61
+Drexel|Drexel Softball Facility|Philadelphia, Pa.|39.86|-75.28
+Duke|Smith Family Stadium|Durham, N.C.|36.00|-78.90
+ETSU|Betty Basler Field|Johnson City, Tenn.|36.33|-82.34
+East Carolina|Max R. Joyner Family Stadium|Greenville, N.C.|35.66|-77.40
+East Texas A&M|Cain Family Field|Commerce, Texas|33.25|-95.91
+Eastern Illinois|Williams Field|Charleston, Ill.|39.49|-88.18
+Eastern Kentucky|Gertrude Hood Field|Richmond, Ky.|37.75|-84.30
+Elon|Hunt Softball Park|Elon, N.C.|36.15|-79.50
+Evansville|Cooper Stadium|Evansville, Ind.|37.97|-87.57
+FDU|FDU Softball Field|Hackensack, N.J.|40.89|-74.05
+FGCU|FGCU Softball Complex|Fort Myers, Fla.|26.62|-81.87
+FIU|Baptist Health|Miami, Fla.|25.78|-80.20
+Fairfield|Alumni Softball Field|Fairfield, Conn.|41.16|-73.27
+Florida|Katie Seashole Pressly Stadium|Gainesville, Fla.|29.65|-82.31
+Florida A&M|Veronica Wiggins Field|Tallahassee, Fla.|30.43|-84.26
+Florida Atlantic|FAU Softball Stadium|Boca Raton, Fla.|26.36|-80.08
+Florida State|JoAnne Graf Field|Tallahassee, Fla.|30.43|-84.26
+Fordham|Bahoshy Field|Bronx, N.Y.|40.82|-73.92
+Fresno State|Margie Wright Diamond|Fresno, Calif.|36.84|-119.80
+Furman|Pepsi Stadium|Greenville, S.C.|34.85|-82.41
+Gardner-Webb|Brinkley Stadium|Boiling Springs, N.C.|35.25|-81.67
+George Mason|GMU Softball Complex|Fairfax, Va.|38.86|-77.26
+George Washington|GW Softball Field|Washington, D.C.|38.91|-77.02
+Georgetown|Nats Youth Academy|Washington, D.C.|38.91|-77.02
+Georgia|Jack Turner Stadium|Athens, Ga.|33.98|-83.36
+Georgia Southern|Eagle Field|Statesboro, Ga.|32.44|-81.77
+Georgia State|Bob Heck Field|Atlanta, Ga.|33.75|-84.32
+Georgia Tech|Mewborn Field|Atlanta, Ga.|33.75|-84.32
+Grambling State|GSU Softball Complex|Grambling, La.|32.52|-92.72
+Grand Canyon|GCU Softball Stadium|Phoenix, Ariz.|33.45|-112.07
+Green Bay|King Park|Green Bay, Wis.|44.49|-88.02
+Hampton|HU Softball|Hampton, Va.|37.01|-76.41
+Hartford|Hartford Softball Field|West Hartford, Conn.|41.76|-72.75
+Harvard|Soldiers Field|Cambridge, Mass.|42.38|-71.13
+Hawaii|Rainbow Wahine Softball Stadium|Honolulu, Hawaii|21.31|-157.86
+Hofstra|Bill Edwards Stadium|Hempstead, N.Y.|40.71|-73.60
+Holy Cross|Freshman Field|Worcester, Mass.|42.26|-71.80
+Houston|Cougar Softball Stadium|Houston, Texas|29.60|-95.46
+Houston Christian|Husky Field|Houston, Texas|29.60|-95.46
+Howard|Nats Youth Academy|Washington, D.C.|38.91|-77.02
+IU Indy|IUPUI Softball Complex|Indianapolis, Ind.|39.94|-86.14
+Idaho State|Miller Ranch Stadium|Pocatello, Idaho|42.89|-112.44
+Illinois|Eichelberger Field|Urbana, Ill.|40.11|-88.20
+Illinois State|Marian Kneer Stadium|Normal, Ill.|40.51|-88.99
+Incarnate Word|Cardinals Field|San Antonio, Texas|29.47|-98.53
+Indiana|Andy Mohr Field|Bloomington, Ind.|39.14|-86.51
+Indiana State|Price Field|Terre Haute, Ind.|39.47|-87.41
+Iona|Walsh Field|New Rochelle, N.Y.|40.92|-73.79
+Iowa|Bob Pearl Field|Iowa City, Iowa|41.65|-91.51
+Iowa State|Cyclone Softball Complex|Ames, Iowa|42.03|-93.64
+Jackson State|JSU Softball Field|Jackson, Miss.|32.29|-90.19
+Jacksonville|Pruitt Softball|Jacksonville, Fla.|30.32|-81.42
+Jacksonville State|Jana McGinnis Field|Jacksonville, Ala.|33.83|-85.78
+James Madison|Veterans Memorial|Harrisonburg, Va.|38.45|-78.87
+Kansas|Arrocha Ballpark at Rock Chalk Park|Lawrence, Kan.|38.96|-95.24
+Kansas City|Urban Youth Academy|Kansas City, Mo.|39.16|-94.57
+Kennesaw State|Bailey Park|Kennesaw, Ga.|34.03|-84.60
+Kent State|Devine Diamond|Kent, Ohio|41.14|-81.35
+Kentucky|John Cropp Stadium|Lexington, Ky.|38.02|-84.49
+LIU|LIU Softball Park|Brookville, N.Y.|40.86|-73.63
+LSU|Tiger Park|Baton Rouge, La.|30.45|-91.19
+La Salle|West Campus Field|Philadelphia, Pa.|39.86|-75.28
+Lafayette|Metzgar Fields Complex|Easton, Pa.|40.75|-75.25
+Lamar|LU Softball Complex|Beaumont, Texas|30.07|-94.10
+Le Moyne|Niland Athletic Complex|Syracuse, N.Y.|43.05|-76.15
+Lehigh|Leadership Park|Bethlehem, Pa.|40.63|-75.40
+Liberty|LU Softball Stadium|Lynchburg, Va.|37.39|-79.17
+Lindenwood|Lou Brock Sports Complex|St. Charles, Mo.|38.80|-90.51
+Lipscomb|Draper Diamond|Nashville, Tenn.|36.17|-86.78
+Long Beach State|LBSU Softball Complex|Long Beach, Calif.|33.77|-118.19
+Longwood|Bank of James Park|Farmville, Va.|37.30|-78.41
+Louisiana|Lamson Park|Lafayette, La.|30.24|-92.01
+Louisiana Tech|Billy Bundrick Field|Ruston, La.|32.53|-92.64
+Louisville|Ulmer Stadium|Louisville, Ky.|38.24|-85.76
+Loyola Chicago|Loyola Softball Park|Chicago, Ill.|41.89|-87.62
+Loyola Marymount|Smith Field|Los Angeles, Calif.|33.97|-118.25
+Maine|Labat Complex|Orono, Maine|44.88|-68.67
+Manhattan|Gaelic Park|Riverdale, N.Y.|40.82|-73.92
+Marist|Gartland Field|Poughkeepsie, N.Y.|41.70|-73.92
+Marshall|Dot Hicks Field|Huntington, W.Va.|38.41|-82.44
+Maryland|UMD Softball Complex|College Park, Md.|39.00|-76.93
+Maryland Eastern Shore|Hawk Field|Princess Anne, Md.|38.19|-75.71
+McNeese|Cowgirl Diamond|Lake Charles, La.|30.23|-93.19
+Memphis|Tigers Softball Complex|Memphis, Tenn.|35.03|-89.93
+Mercer|Sikes Field|Macon, Ga.|32.84|-83.60
+Mercyhurst||Erie, Pa.|42.13|-80.09
+Merrimack|Warrior Diamond|North Andover, Mass.|42.68|-71.11
+Miami (OH)|Miami Softball Stadium|Oxford, Ohio|39.50|-84.74
+Michigan|Hutchins Stadium|Ann Arbor, Mich.|42.28|-83.78
+Michigan State|Secchia Stadium|East Lansing, Mich.|42.74|-84.48
+Middle Tennessee|Blue Raider Softball Field|Murfreesboro, Tenn.|35.79|-86.36
+Minnesota|Jane Sage Cowles|Minneapolis, Minn.|45.05|-93.25
+Mississippi State|Nusz Park|Starkville, Miss.|33.45|-88.82
+Mississippi Valley State|MVSU Softball Field|Itta Bena, Miss.|33.48|-90.34
+Missouri|Mizzou Softball Stadium|Columbia, Mo.|38.94|-92.30
+Missouri State|Killian Stadium|Springfield, Mo.|37.22|-93.30
+Monmouth|MU Softball Park|West Long Branch, N.J.|40.29|-74.02
+Montana|Grizzly Softball Field|Missoula, Mont.|46.86|-114.03
+Morehead State|Prefontaine Park|Morehead, Ky.|38.20|-83.44
+Morgan State|Lois T. Murray Field|Baltimore, Md.|39.17|-76.65
+Mount St. Mary's|Meadows Field|Emmitsburg, Md.|39.69|-77.34
+Murray State|Racer Field|Murray, Ky.|36.61|-88.30
+NC A&T|Lady Aggies Softball Complex|Greensboro, N.C.|36.07|-79.79
+NC Central|Thomas Brooks Park|Cary, N.C.|35.76|-78.78
+NC State|Dail Softball Stadium|Raleigh, N.C.|35.77|-78.63
+Nebraska|Bowlin Stadium|Lincoln, Neb.|40.82|-96.71
+Nevada|Christina M. Hixson Softball Park|Reno, Nev.|39.53|-119.81
+New Haven||West Haven, Conn.|41.27|-72.96
+New Mexico|Lobo Softball Field|Albuquerque, N.M.|35.09|-106.64
+New Mexico State|NM State Softball Complex|Las Cruces, N.M.|32.32|-106.75
+Niagara|Niagara Softball Field|Lewiston, N.Y.|43.17|-79.02
+Nicholls|Swanner Field|Thibodaux, La.|29.80|-90.81
+Norfolk State|NSU Softball Field|Norfolk, Va.|36.85|-76.29
+North Alabama|Hilda B. Anderson Softball Stadium|Florence, Ala.|34.83|-87.66
+North Carolina|Anderson Stadium|Chapel Hill, N.C.|35.92|-79.04
+North Dakota|Albrecht Field|Grand Forks, N.D.|47.90|-97.04
+North Dakota State|Tharaldson Park|Fargo, N.D.|46.90|-96.79
+North Florida|UNF Softball Complex|Jacksonville, Fla.|30.32|-81.42
+North Texas|Lovelace Stadium|Denton, Texas|33.23|-97.13
+Northern Colorado|Gloria Rodriguez|Greeley, Colo.|40.41|-104.70
+Northern Illinois|Mary M. Bell Field|DeKalb, Ill.|41.93|-88.76
+Northern Iowa|Robinson-Dresser|Cedar Falls, Iowa|42.52|-92.45
+Northern Kentucky|Grein Field|Highland Heights, Ky.|39.08|-84.49
+Northwestern|Sharon J. Drysdale Field|Evanston, Ill.|42.05|-87.69
+Northwestern State|Demon Diamond|Natchitoches, La.|31.76|-93.09
+Notre Dame|Melissa Cook Stadium|Notre Dame, Ind.|41.70|-86.24
+Oakland|OU Softball Field|Rochester, Mich.|42.71|-83.16
+Ohio|Ohio Softball Field|Athens, Ohio|39.32|-82.10
+Ohio State|Buckeye Field|Columbus, Ohio|40.14|-82.98
+Oklahoma|Love's Field|Norman, Okla.|35.22|-97.44
+Oklahoma State|Cowgirl Stadium|Stillwater, Okla.|36.10|-97.06
+Ole Miss|Ole Miss Softball Stadium|Oxford, Miss.|34.35|-89.50
+Omaha|Claussen Field|Omaha, Neb.|41.26|-95.94
+Oregon|Jane Sanders Stadium|Eugene, Ore.|44.07|-123.08
+Oregon State|Kelly Field|Corvallis, Ore.|44.59|-123.27
+Pacific|Bill Simoni Field|Stockton, Calif.|37.96|-121.29
+Penn|Penn Park|Philadelphia, Pa.|39.86|-75.28
+Penn State|Nittany Lion Softball Park & Beard Field|University Park, Pa.|40.80|-77.86
+Pittsburgh|Petersen Sports Complex|Pittsburgh, Pa.|40.47|-79.95
+Portland State|Hillsboro Ballpark|Hillsboro, Ore.|45.50|-122.96
+Prairie View A&M|PV Softball Complex|Prairie View, Texas|30.09|-95.99
+Presbyterian|PC Softball Complex|Clinton, S.C.|34.47|-81.88
+Princeton|C.L. Paul '94 Field|Princeton, N.J.|40.37|-74.64
+Providence|Glay Field|Providence, R.I.|41.83|-71.41
+Purdue|Bittinger Stadium|West Lafayette, Ind.|40.44|-86.92
+Purdue Fort Wayne|PFW Softball Field|Fort Wayne, Ind.|41.07|-85.14
+Queens|The Stick|Charlotte, N.C.|35.23|-80.84
+Quinnipiac|QU Softball Field|Hamden, Conn.|41.36|-72.94
+Radford|RU Softball Stadium|Radford, Va.|37.14|-80.57
+Rhode Island|URI Softball Complex|Kingston, R.I.|41.48|-71.53
+Rider|Herb and Joan Young|Lawrenceville, N.J.|40.37|-74.64
+Robert Morris|North Athletic Complex|Moon Township, Pa.|40.51|-80.19
+Rutgers|RU Softball Complex|Piscataway, N.J.|40.55|-74.46
+SIU Edwardsville|Cougar Field|Edwardsville, Ill.|38.80|-89.96
+Sacramento State|Shea Stadium|Sacramento, Calif.|38.58|-121.49
+Sacred Heart|Pioneer Park|Fairfield, Conn.|41.16|-73.27
+Saint Francis|Red Flash Softball Field|Loretto, Pa.|40.51|-78.63
+Saint Joseph's|SJU Softball Field|Merion Station, Pa.|40.00|-75.25
+Saint Louis|Billiken Sports Center|St. Louis, Mo.|38.64|-90.32
+Saint Mary's|Cottrell Field|Moraga, Calif.|37.84|-122.12
+Saint Peter's|Jaroschak Field|Jersey City, N.J.|40.72|-74.04
+Sam Houston|Bearkat Softball Complex|Huntsville, Texas|30.79|-95.53
+Samford|SU Softball|Birmingham, Ala.|33.52|-86.80
+San Diego|Reggie Smith Softball Complex|San Diego, Calif.|32.72|-117.16
+San Diego State|SDSU Softball Stadiu|San Diego, Calif.|32.72|-117.16
+San Jose State|Spartan Softball Complex|San Jose, Calif.|37.39|-121.89
+Santa Clara|SCU Softball Stadium|Santa Clara, Calif.|37.35|-121.95
+Seattle U|Logan Field|Seattle, Wash.|47.61|-122.33
+Seton Hall|Sheppard Sr. Field|South Orange, N.J.|40.75|-74.26
+Siena|Siena Softball Field|Loudonville, N.Y.|42.65|-73.76
+South Alabama|Jaguar Field|Mobile, Ala.|30.70|-88.04
+South Carolina|Carolina Softball Stadium|Columbia, S.C.|34.07|-81.18
+South Carolina State|Bulldogs Field|Orangeburg, S.C.|33.50|-80.86
+South Dakota|Nygaard Field|Vermillion, S.D.|42.80|-96.93
+South Dakota State|Jerald T. Moriarty Field|Brookings, S.D.|44.31|-96.79
+South Florida|USF Softball Stadium|Tampa, Fla.|28.09|-82.46
+Southeast Missouri|SE Softball Complex|Cape Girardeau, Mo.|37.32|-89.55
+Southeastern Louisiana|North Oak Park|Hammond, La.|30.52|-90.49
+Southern|Lady Jaguar Field|Baton Rouge, La.|30.45|-91.19
+Southern Illinois|Charlotte West|Carbondale, Ill.|37.72|-89.22
+Southern Indiana|USI Softball Field|Evansville, Ind.|37.97|-87.57
+Southern Miss|USM Softball Complex|Hattiesburg, Miss.|31.31|-89.31
+Southern Utah|Kathryn Berg Field|Cedar City, Utah|37.69|-113.07
+St. Bonaventure|Joyce Field|St. Bonaventure, N.Y.|42.09|-78.48
+St. John's|Red Storm Field|Queens, N.Y.|40.69|-73.81
+St. Thomas|South Field|St. Paul, Minn.|44.90|-93.10
+Stanford|Stanford Softball Stadium|Stanford, Calif.|37.42|-122.16
+Stephen F. Austin|SFA Softball Field|Nacogdoches, Texas|31.62|-94.65
+Stetson|Patricia Wilson Field|DeLand, Fla.|29.03|-81.33
+Stonehill|Fr. Gartland Field|Easton, Mass.|42.02|-71.13
+Stony Brook|University Field|Stony Brook, N.Y.|40.90|-73.13
+Syracuse|Skytop Softball Stadium|Syracuse, N.Y.|43.05|-76.15
+Tarleton State|TSU Softball Complex|Stephenville, Texas|32.22|-98.22
+Tennessee|Lee Stadium|Knoxville, Tenn.|35.96|-83.92
+Tennessee State|Tiger Field|Nashville, Tenn.|36.17|-86.78
+Tennessee Tech|Tech Softball Field|Cookeville, Tenn.|36.17|-85.50
+Texas|McCombs Field|Austin, Texas|30.21|-97.94
+Texas A&M|Davis Diamond|College Station, Texas|30.60|-96.31
+Texas A&M-Corpus Christi|Chapman Field|Corpus Christi, Texas|27.79|-97.40
+Texas Southern|Memorial Park|Houston, Texas|29.60|-95.46
+Texas State|Bobcat Stadium|San Marcos, Texas|29.88|-97.94
+Texas Tech|Tracy Sellers Field|Lubbock, Texas|33.59|-101.86
+Toledo|Scott Park|Toledo, Ohio|41.64|-83.54
+Towson|Tiger Softball Stadium|Towson, Md.|39.40|-76.60
+Troy|Troy Softball Complex|Troy, Ala.|31.76|-86.00
+Tulsa|Collins Family Softball Complex|Tulsa, Okla.|36.06|-96.06
+UAB|Mary Bowers Field|Birmingham, Ala.|33.52|-86.80
+UAlbany|UAlbany Field|Albany, N.Y.|42.65|-73.76
+UC Davis|La Rue Field|Davis, Calif.|38.55|-121.75
+UC Riverside|Amy S Harrison Field|Riverside, Calif.|33.99|-117.37
+UC San Diego|Triton Softball Field|La Jolla, Calif.|32.85|-117.25
+UC Santa Barbara|Campus Diamond|Santa Barbara, Calif.|34.42|-119.71
+UCF|UCF Softball Complex|Orlando, Fla.|28.50|-80.58
+UCLA|Easton Stadium|Los Angeles, Calif.|33.97|-118.25
+UConn|Burrill Family Field|Storrs, Conn.|41.71|-72.21
+UIC|Flames Field|Chicago, Ill.|41.89|-87.62
+ULM|ULM Softball Complex|MONROE, La.|32.53|-92.11
+UMBC|The Diamond at UMBC|Baltimore, Md.|39.17|-76.65
+UMass|Sortino Field|Amherst, Mass.|42.38|-72.52
+UMass Lowell|River View Field|Lowell, Mass.|42.66|-71.31
+UNC Greensboro|UNCG Softball Stadium|Greensboro, N.C.|36.07|-79.79
+UNC Wilmington|Boseman Field|Wilmington, N.C.|34.23|-77.94
+UNLV|Eller Media Stadium|Las Vegas, Nev.|36.17|-115.12
+USC Upstate|Cyrill Stadium|Spartanburg, S.C.|34.94|-81.97
+UT Arlington|Allan Saxe Field|Arlington, Texas|32.63|-97.15
+UT Martin|Bettye Giles Field|Martin, Tenn.|36.34|-88.86
+UTEP|Helen of Troy Field|El Paso, Texas|31.76|-106.48
+UTSA|Roadrunner Field|San Antonio, Texas|29.47|-98.53
+Utah|Dumke Family Softball Stadium|Salt Lake City, Utah|40.76|-111.90
+Utah State|LaRee and LeGrand Johnson Field|Logan, Utah|41.75|-111.82
+Utah Tech|Karl Brooks Field|St. George, Utah|37.11|-113.60
+Utah Valley|Wolverine Field|Orem, Utah|40.31|-111.70
+Valparaiso|Valpo Softball Complex|Valparaiso, Ind.|41.48|-87.08
+Villanova|VU Softball Complex|Villanova, Pa.|40.04|-75.35
+Virginia|Palmer Park|Charlottesville, Va.|38.05|-78.49
+Virginia Tech|Tech Softball Park|Blacksburg, Va.|37.23|-80.43
+Wagner|WC Softball Field|Staten Island, N.Y.|40.63|-74.09
+Washington|Husky Softball Stadium|Seattle, Wash.|47.61|-122.33
+Weber State|Wildcat Field|Ogden, Utah|41.24|-112.01
+West Georgia|University Field|Carrollton, Ga.|33.58|-85.08
+Western Carolina|Catamount Softball Complex|Cullowhee, N.C.|35.24|-83.15
+Western Illinois|Mary Ellen McKee|Macomb, Ill.|40.46|-90.68
+Western Kentucky|WKU Softball Complex|Bowling Green, Ky.|37.01|-86.46
+Western Michigan|Fran Ebert Field|Kalamazoo, Mich.|42.27|-85.55
+Wichita State|Wilkins Stadium|Wichita, Kan.|37.69|-97.34
+Winthrop|Terry Field|Rock Hill, S.C.|34.92|-81.01
+Wisconsin|Goodman Diamond|Madison, Wis.|43.07|-89.38
+Wofford|Hope Field|Spartanburg, S.C.|34.94|-81.97
+Yale|5K Corral Field|New Haven, Conn.|41.31|-72.93
+Youngstown State|Covelli Sports Complex|Youngstown, Ohio|41.10|-80.65

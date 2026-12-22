@@ -1,4 +1,4 @@
-/* Palette (MCS; the NCAA app uses the same). NCAA blue (PMS 2925), black and white:
+/* Palette (MCS only; SACAA keeps its own). NCAA blue (PMS 2925), black and white:
    a black top bar, NCAA blue for highlights (the active page, the week picker, stat
    tiles) with dark text on it, and a deeper blue for links and buttons. */
 :root {
@@ -1001,6 +1001,8 @@ input[type=text], input[type=number], input[type=password], select { border-radi
 .st-band h2 a:hover { text-decoration: underline; }
 .st-band .st-lead { font-size: 13px; opacity: .9; white-space: nowrap; }
 .st-main .st-band h2 { font-size: 26px; }
+/* Long conference names on a phone: the leader line drops below the name. */
+@media (max-width: 560px) { .st-band { flex-wrap: wrap; row-gap: 4px; } .st-band .st-lead { flex-basis: 100%; white-space: normal; } }
 .st-panel > .table-wrap { padding: 4px 14px 4px; }
 .st-panel > .hint { margin: 10px 14px 0 !important; }
 .st-foot { padding: 6px 20px 14px; align-items: flex-start; }

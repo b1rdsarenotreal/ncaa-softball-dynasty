@@ -2,7 +2,9 @@ import { confWeeksFor } from '../js/schedule.js';
 // Logic tests: run with `node tests/logic.test.mjs`
 import assert from 'node:assert/strict';
 import { estimateHE, backfillHitsErrors, applyResult, afterChange, newSeason, pointsLeft } from '../js/league.js';
-import { newLeague, currentSeason, simGames, startNextSeason, addTeam, addConference, renameTeam, beginOffseason, draftRemoveTeam, draftWarnings, coachName, weekName, hireCoach, newCoach, availableCoaches } from '../js/league.js';
+import { migrateLeague } from '../js/league.js';
+import { gameVenue, citySiteNames } from '../js/postseason.js';
+import { deleteConference, newLeague, currentSeason, simGames, startNextSeason, addTeam, addConference, renameTeam, beginOffseason, draftRemoveTeam, draftWarnings, coachName, weekName, hireCoach, newCoach, availableCoaches } from '../js/league.js';
 import { bracketology, selectionBoard, setAtLarge, confirmField, mcwsPlaces, mcwsHistory, setConfHost, shownSeed, setConfFormat, postWeeks, wsTeams, ncaaProblems, fieldSize } from '../js/postseason.js';
 import { records, rpi, confStandings, isFinal, regSeasonChamps, regSeasonChamp, quadrants } from '../js/standings.js';
 
@@ -14,7 +16,24 @@ const league = newLeague({ year: GEN });
 const s = currentSeason(league);
 assert.equal(Object.keys(s.teams).length, 300);
 
-// Schedule shape: 12 weeks, weekend series, two-game midweek sets
+// Home fields: every starting team has one; a save from before they existed
+// gets them on load; a game is at the home team's field.
+// (Mercyhurst and New Haven have no home games in the real data: city only.)
+assert.ok(Object.values(s.teams).every(t => t.city && (t.stadium || ['Mercyhurst', 'New Haven'].includes(t.school))), 'every team has a home field');
+assert.deepEqual([s.teams.Oklahoma.stadium, s.teams.Oklahoma.city], ["Love's Field", 'Norman, Okla.']);
+{
+  const old = JSON.parse(JSON.stringify(league));
+  for (const t of Object.values(old.seasons[old.currentYear].teams)) { delete t.stadium; delete t.city; }
+  old.seasons[old.currentYear].teams.Texas.stadium = 'My Field';
+  migrateLeague(old);
+  const ot = old.seasons[old.currentYear].teams;
+  assert.equal(ot.UCLA.stadium, 'Easton Stadium');
+  assert.equal(ot.Texas.stadium, 'My Field', 'an edited field is kept');
+  const g = s.games.find(x => x.type === 'regular' && !x.neutral);
+  assert.equal(gameVenue(s, g).stadium, s.teams[g.home].stadium);
+}
+
+// Schedule shape: 12 weeks, early tournaments, weekend series, two-game midweek sets
 assert.equal(s.regWeeks, 12);
 const reg = s.games.filter(g => g.type === 'regular');
 assert.equal(Math.max(...reg.map(g => g.week)), 12);
@@ -47,8 +66,27 @@ for (const g of reg) { per[g.home] = (per[g.home] || 0) + 1; per[g.away] = (per[
 const counts = Object.values(per);
 const hist={}; counts.forEach(c=>hist[c]=(hist[c]||0)+1); console.log('games-per-team histogram', JSON.stringify(hist));
 console.log('games per team', Math.min(...counts), '-', Math.max(...counts), 'total', reg.length);
-assert.ok(Math.min(...counts) >= 46 && Math.max(...counts) <= 52, 'about 48-52 games per team');
-assert.ok(counts.filter(c => c >= 48).length >= counts.length - 2, 'nearly every team plays 48-52');
+assert.ok(Math.min(...counts) >= 44 && Math.max(...counts) <= 52, 'about 46-50 games per team');
+assert.ok(Math.max(...counts) - Math.min(...counts) <= 4, 'season totals stay close together');
+// Early-season tournaments: weeks 1-3, Thursday to Sunday round robins of 5
+// or 6 teams with no two from the same conference; every team plays one or
+// two; a team in a tournament plays nothing else that week.
+const tg = reg.filter(g => g.tourney);
+const tids = [...new Set(tg.map(g => g.tourney))];
+assert.ok(tids.length >= 6, 'tournaments are scheduled');
+for (const id of tids) {
+  const gs = tg.filter(g => g.tourney === id), ts = [...new Set(gs.flatMap(g => [g.home, g.away]))];
+  assert.ok(ts.length === 5 || ts.length === 6, `${id}: 5 or 6 teams`);
+  assert.equal(new Set(ts.map(t => s.teams[t].conference)).size, ts.length, `${id}: no conference rivals`);
+  assert.equal(gs.length, ts.length * (ts.length - 1) / 2, `${id}: full round robin`);
+  assert.ok(gs.every(g => g.week <= 3 && ['Thu', 'Fri', 'Sat', 'Sun'].includes(g.day) && g.label === gs[0].label), `${id}: Thursday-Sunday in weeks 1-3`);
+  for (const t of ts) assert.equal(reg.filter(g => g.week === gs[0].week && !g.tourney && (g.home === t || g.away === t)).length, 0, `${t} plays only the tournament that week`);
+}
+for (const t of Object.keys(s.teams)) { const k = new Set(tg.filter(g => g.home === t || g.away === t).map(g => g.tourney)).size; assert.ok(k >= 1 && k <= 2, `${t} plays ${k} tournaments`); }
+console.log(`tournaments: ${tids.length}, e.g. ${tg[0].label}`);
+// Midweek about every other week, not every week
+const midPer = Object.keys(s.teams).map(t => new Set(reg.filter(g => g.midweek && (g.home === t || g.away === t)).map(g => g.series)).size);
+assert.ok(Math.max(...midPer) < 8 && midPer.reduce((a, b) => a + b, 0) / midPer.length >= 3.5, 'midweek sets in about half the weeks');
 assert.ok(!reg.some(g => (g.day === 'Tue' || g.day === 'Wed') && (g.week < 4 || g.week === 12)), 'midweek games run weeks 4-11');
 for (const conf of ['Southern', 'Mountain West', 'Big South']) {
   const teams = Object.values(s.teams).filter(t => t.conference === conf).map(t => t.school);
@@ -163,8 +201,10 @@ assert.throws(() => setConfFormat(s, 'West Coast', 'double'), /already started/)
   confirmField(s); assert.ok(s.post.fieldConfirmed);
   assert.throws(() => setAtLarge(s, out, true), /Unlock/);
   const Q = quadrants(s);
+  const { quadCuts: quadCutsN } = await import('../js/standings.js');
+  assert.deepEqual(quadCutsN(300).home, [30, 75, 160], 'NCAA cut-offs at 300 teams');
   const q1 = Object.values(Q).filter(x => x.q === 1).length;
-  assert.equal(q1, 30, 'a home game counts as Q1 against the RPI top 30');
+  assert.equal(q1, quadCutsN(Object.keys(s.teams).length).home[0], 'a home game counts as Q1 against the scaled RPI top cut');
   { const { quadOf, gameLocation, quadScore } = await import('../js/standings.js');
     assert.deepEqual([quadOf(30, 'home'), quadOf(31, 'home'), quadOf(50, 'neutral'), quadOf(75, 'away'), quadOf(76, 'away'), quadOf(240, 'away'), quadOf(241, 'away')], [1, 2, 1, 1, 2, 3, 4]);
     assert.equal(gameLocation({ home: 'A', away: 'B' }, 'B'), 'away');
@@ -182,6 +222,19 @@ assert.throws(() => setConfFormat(s, 'West Coast', 'double'), /already started/)
 simGames(s, undefined, { autoLock: true });
 // Regionals keep their if-necessary Game 7 structure
 for (const ev of s.post.regionals) assert.ok(ev.nodes.some(n => n.key === 'G7'), 'regional still has Game 7');
+// Regionals are named after the host's city; older saves named after the
+// school are renamed on load, games included.
+for (const ev of s.post.regionals) assert.equal(ev.name, `${s.teams[ev.host].city.split(',')[0]} Regional`);
+{
+  const se = JSON.parse(JSON.stringify(s)), ev = se.post.regionals[0], city = ev.name;
+  ev.name = `${ev.host} Regional`;
+  for (const g of se.games) if (g.event === ev.id) g.label = g.label.replace(city, ev.name);
+  se.post.regionals[1].name = 'My Regional';
+  citySiteNames(se);
+  assert.equal(ev.name, city);
+  assert.ok(se.games.filter(g => g.event === ev.id).every(g => g.label.startsWith(`${city} · `)), 'game labels renamed');
+  assert.equal(se.post.regionals[1].name, 'My Regional', 'a custom name is kept');
+}
 // "If necessary" games flip home and away from the final they follow (any season so far).
 {
   let checked = 0;
@@ -297,11 +350,92 @@ assert.deepEqual(draftWarnings(league).filter(w => !/is capped at/.test(w)), [])
 {
   const withDev = Object.values(d.teams).filter(t => t.dev);
   assert.ok(withDev.length >= 40, 'returning teams get rating points');
-  assert.ok(withDev.every(t => pointsLeft(t) === t.dev.pts), 'points start unplaced');
+  const { devTotal, syncCoachBonus, coachPrestige, coachBonus, coachResumes } = await import('../js/league.js');
+  syncCoachBonus(league);
+  assert.ok(withDev.every(t => pointsLeft(t) === devTotal(t)), 'points start unplaced');
   { const { placeRemaining, clearPoints } = await import('../js/league.js');
     const u = withDev.find(x => x.dev.pts > 2 && x.off < 90 && x.pit < 90 && x.def < 90);
     if (u) { u.off += 1; placeRemaining(u, Math.random); assert.equal(pointsLeft(u), 0, 'auto places the rest'); assert.ok(u.off >= u.dev.start.off + 1, 'keeps manual placement');
-      clearPoints(u); assert.equal(pointsLeft(u), u.dev.pts, 'reset'); } }
+      clearPoints(u); assert.equal(pointsLeft(u), devTotal(u), 'reset'); } }
+  // Coach prestige: winning, NCAA trips and titles raise it; a new hire counts double.
+  assert.equal(coachPrestige(null), 45);
+  const avgC = coachPrestige({ w: 150, l: 150, seasons: 5, ncaa: 2, mcws: 0, titles: 0 }), star = coachPrestige({ w: 230, l: 70, seasons: 5, ncaa: 5, mcws: 3, titles: 2 });
+  assert.ok(avgC >= 45 && avgC <= 55 && star >= 85, `prestige: average ${avgC}, star ${star}`);
+  assert.ok(coachPrestige({ w: 50, l: 10, seasons: 1, ncaa: 1, mcws: 1, titles: 1 }) < star, 'one great season counts for less than a long run');
+  assert.ok(coachBonus(star, true) > coachBonus(star, false) && coachBonus(star, false) > 0 && coachBonus(30, true) < 0);
+  // Hiring the most prestigious coach at a struggling team raises its points.
+  { const res = coachResumes(league), best = Object.keys(res).sort((a, b) => coachPrestige(res[b]) - coachPrestige(res[a]))[0];
+    const weak = withDev.filter(t => t.coachId !== best).sort((a, b) => a.dev.pts - b.dev.pts)[0];
+    const before = devTotal(weak), was = weak.coachId, from = Object.values(d.teams).find(t => t.coachId === best);
+    hireCoach(d.teams, weak.school, best); syncCoachBonus(league);
+    const amp = 0.8 + weak.dev.prestige / 250;
+    assert.equal(weak.dev.cb, Math.round(coachBonus(coachPrestige(res[best]), true) * weak.dev.fit * amp), 'a new hire: prestige x 1.5, times his fit, a bit more at a big program');
+    assert.ok(coachBonus(coachPrestige(res[best]), true) * amp > coachBonus(coachPrestige(res[was]), false), `${weak.school} expects more from the big name`);
+    assert.ok(weak.dev.coachNew && weak.dev.fit > -1 && weak.dev.fit < 2);
+    if (from) assert.equal(from.dev.cb, -1, 'the job he left is open, which costs a point');
+    hireCoach(d.teams, weak.school, was); if (from) hireCoach(d.teams, from.school, best); syncCoachBonus(league);
+    assert.equal(devTotal(weak), before, 'hiring the old coach back restores the points'); }
+  // Program prestige: recent success counts most; the champion is well above average.
+  { const { programPrestiges, programBonus, hireFit } = await import('../js/league.js');
+    const pp = programPrestiges(league, d.teams), vals = Object.values(pp).sort((a, b) => a - b), med = vals[vals.length >> 1];
+    assert.ok(pp[s.post.champion] > med + 10, `champion prestige ${pp[s.post.champion]} vs median ${med}`);
+    assert.ok(programBonus(90) > 0 && programBonus(50) === 0 && programBonus(15) < 0);
+    assert.ok(withDev.every(t => t.dev.pb === 0), 'program prestige works through recruiting, not points');
+    assert.equal(hireFit(2020, 'A', 'c1'), hireFit(2020, 'A', 'c1'), 'a hire\'s fit is fixed');
+    const fits = Array.from({ length: 400 }, (_, i) => hireFit(2020, 'S' + i, 'c'));
+    assert.ok(fits.some(f => f < 0.3) && fits.some(f => f > 1.4), 'some hires flop, some take off'); }
+  // Recruiting: every team signs a class, the portal moves a few players, and
+  // the change lands on the ratings before development is placed.
+  { const { syncRecruiting, coachShortlist, hireUnnamed, prestigeOf } = await import('../js/league.js');
+    const { pipeline, STAR_VALUE } = await import('../js/recruiting.js');
+    const plan = syncRecruiting(league);
+    assert.ok(plan && withDev.every(t => plan.classes[t.school] && t.dev.recruit), 'a class for every team');
+    const stars = Object.values(plan.classes).map(c => c.stars);
+    assert.ok(stars.includes(5) && stars.includes(2) && stars.every(n => n >= 1 && n <= 5));
+    for (const t of withDev) for (const k of ['off', 'pit', 'def']) assert.equal(t.dev.start[k], Math.min(99, Math.max(40, t.dev.prev[k] + t.dev.recruit.delta[k])));
+    const moved = plan.entries.filter(e => e.to);
+    assert.ok(moved.length >= 3, `portal moves ${moved.length}`);
+    const per = {}; for (const e of moved) per[e.to] = (per[e.to] || 0) + 1;
+    assert.ok(Object.values(per).every(n => n <= 2), 'at most two transfers per school');
+    assert.ok(Object.keys(per).length >= moved.length * 0.6, `transfers spread out: ${Object.keys(per).length} schools for ${moved.length}`);
+    // Stable: syncing again changes nothing, and keeps placements.
+    const u = withDev.find(x => x.off < 95); u.off += 1;
+    const snap = JSON.stringify(withDev.map(t => [t.off, t.pit, t.def, t.dev.start]));
+    syncRecruiting(league);
+    assert.equal(JSON.stringify(withDev.map(t => [t.off, t.pit, t.def, t.dev.start])), snap, 're-syncing is stable');
+    u.off -= 1;
+    // Overrides: a five-star class for the weakest program; keeping a player home.
+    const weakest = Object.keys(plan.classes).sort((a, b) => plan.classes[b].rank - plan.classes[a].rank)[0];
+    d.recruit.stars[weakest] = 5;
+    const e0 = moved[0]; d.recruit.portal[e0.id] = '';
+    const before = d.teams[weakest].dev.start;
+    const p2 = syncRecruiting(league);
+    assert.equal(p2.classes[weakest].stars, 5); assert.equal(p2.classes[weakest].value, STAR_VALUE[5]);
+    assert.ok(p2.classes[weakest].rank <= Math.ceil(Object.keys(p2.classes).length * 0.08), "a five-star class ranks near the top (top 8%)");
+    assert.ok(['off', 'pit', 'def'].reduce((n, k) => n + d.teams[weakest].dev.start[k] - before[k], 0) >= 1, 'the better class shows up in the ratings');
+    assert.ok(!p2.entries.find(x => x.id === e0.id).to, 'the player stays home');
+    delete d.recruit.stars[weakest]; delete d.recruit.portal[e0.id]; syncRecruiting(league);
+    // Units carry over: a class adds 35% in year one, all of it by year three.
+    assert.ok(p2.units[weakest].some(x => x.kind === 'class' && x.year === d.year));
+    assert.equal(pipeline([{ kind: 'class', year: 2017, pts: { off: 10, pit: 0, def: 0 } }], 2017).off, 3.5);
+    assert.equal(pipeline([{ kind: 'class', year: 2017, pts: { off: 10, pit: 0, def: 0 } }], 2019).off, 10);
+    assert.equal(pipeline([{ kind: 'class', year: 2017, pts: { off: 10, pit: 0, def: 0 } }], 2021).off, 0, 'graduated');
+    // The coaching search: a shortlist with named and unnamed candidates.
+    const open = withDev[3].school, list = coachShortlist(league, open);
+    assert.ok(list.length >= 5 && list.length <= 6 && list.some(c => c.kind === 'unnamed') && list.every(c => c.label && c.prestige >= 0));
+    assert.deepEqual(coachShortlist(league, open), list, 'the shortlist is fixed for the offseason');
+    // Sitting head coaches only appear when the job is a clear step up for them.
+    { const { jobAppeal, STEP_UP, programPrestiges } = await import('../js/league.js');
+      const ap = jobAppeal(d.teams, programPrestiges(league, d.teams));
+      const byAppeal = Object.keys(ap).sort((a, b) => ap[b] - ap[a]);
+      for (const sc of [byAppeal[0], byAppeal[byAppeal.length >> 1], byAppeal[byAppeal.length - 1]]) for (const c of coachShortlist(league, sc).filter(c => c.kind === 'head'))
+        assert.ok(ap[c.at] <= ap[sc] - STEP_UP, `${c.label} would leave ${c.at} (${ap[c.at]}) for ${sc} (${ap[sc]})`);
+      assert.ok(!coachShortlist(league, byAppeal[byAppeal.length - 1]).some(c => c.kind === 'head'), 'nobody leaves a better job for the worst one'); }
+    const was = d.teams[open].coachId, cand = list.find(c => c.kind === 'unnamed');
+    const id = hireUnnamed(league, open, cand, 'Pat Assistant');
+    assert.equal(d.teams[open].coachId, id); assert.equal(coachName(league, id), 'Pat Assistant');
+    assert.equal(prestigeOf(league, coachResumes(league), id), cand.prestige, 'his pedigree is his prestige until he coaches');
+    hireCoach(d.teams, open, was); syncCoachBonus(league); syncRecruiting(league); }
   const champ = d.teams[s.post.champion];
   const recs = records(s), byWp = withDev.filter(t => recs[t.school]).sort((a, b) => recs[b.school].w / (recs[b.school].w + recs[b.school].l) - recs[a.school].w / (recs[a.school].w + recs[a.school].l));
   const avg = l => l.reduce((n, t) => n + t.dev.pts, 0) / l.length;
@@ -501,7 +635,9 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
       assert.equal(pre.length, size - 4, `${c}: ${size - 4} play-in games`);
       const byes = ev.seeds.slice(0, 8 - size);
       assert.ok(pre.every(g => !byes.includes(g.home) && !byes.includes(g.away)), `${c}: top ${8 - size} seeds have byes`);
-      assert.ok(pre.every(g => g.day === 'Wed') && gs.find(g => g.node === 'CH').day === 'Sun', `${c}: play-in Wednesday, final Sunday`);
+      assert.ok(pre.every(g => g.day === pre[0].day) && gs.find(g => g.node === 'CH').day === 'Sun', `${c}: play-in on the first day, final Sunday`);
+      const used = [...new Set(gs.map(g => g.day))];
+      assert.ok(used.slice(0, -1).every(d => gs.filter(g => g.day === d).length >= 2), `${c}: no day with a lone game before the final`);
       const out = pre.map(g => (g.homeR > g.awayR ? g.away : g.home));
       for (const t of out) assert.equal(gs.filter(g => g.home === t || g.away === t).length, 1, `${t} is out after the play-in`);
       const losses = {}; for (const g of gs) { const l = g.homeR > g.awayR ? g.away : g.home; losses[l] = (losses[l] || 0) + 1; }
@@ -603,7 +739,131 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
   se = startNextSeason(L); assert.equal(se.year, 2027); assert.ok(!se.real, '2027 is the first generated season');
   assert.equal(se.regWeeks, se.settings.regWeeks);
   assert.ok(se.games.filter(g => g.type === 'regular').length > 7000, 'a full generated schedule');
-  console.log('real seasons: 2021 champion', r1.post.champion, '· 2021 teams', Object.keys(r1.teams).length, '· 2027 teams', Object.keys(se.teams).length);
+  console.log('real seasons: 2021 champion', r1.post.champion, '· 2021 teams', Object.keys(r1.teams).length, '· 2027 teams', Object.keys(se.teams).length); }
+// Independent teams: no conference games, title, tournament or automatic
+// bid; they fill their weekends with non-conference series.
+{ const { INDEPENDENT, conferences: confsOf, regSeasonChamps: rsc } = await import('../js/standings.js');
+  const Li = newLeague({ year: GEN });
+  simGames(Li.seasons[Li.currentYear], undefined, { autoLock: true });
+  const di = beginOffseason(Li);
+  for (const t of ['Texas', 'Oakland']) di.teams[t].conference = INDEPENDENT;
+  const si = startNextSeason(Li);
+  const regi = si.games.filter(g => g.type === 'regular');
+  for (const t of ['Texas', 'Oakland']) {
+    const gs = regi.filter(g => g.home === t || g.away === t);
+    assert.equal(gs.filter(g => g.confGame).length, 0, `${t} plays no conference games`);
+    assert.ok(gs.length >= 44, `${t} plays a full schedule (${gs.length})`);
+    const weekends = new Set(gs.filter(g => ['Fri', 'Sat', 'Sun'].includes(g.day)).map(g => g.week)).size;
+    assert.ok(weekends >= 10, `${t} plays most weekends (${weekends} of 12)`);
+  }
+  assert.ok(!confsOf(si).includes(INDEPENDENT), 'Independent is not a conference');
+  simGames(si, undefined, { autoLock: true });
+  assert.equal(rsc(si, INDEPENDENT).length, 0, 'no independent regular-season title');
+  assert.ok(!si.post.confT[INDEPENDENT], 'no independent tournament');
+  assert.ok(Li.conferences[INDEPENDENT], 'every league has the Independent group');
+  assert.throws(() => deleteConference(Li, si, INDEPENDENT), /reserved|can't be deleted/);
+  console.log('independents:', ['Texas', 'Oakland'].map(t => `${t} ${regi.filter(g => g.home === t || g.away === t).length} games${si.post.field.some(f => f.team === t) ? ', at-large bid' : ''}`).join('; ')); }
+// Added voters: random personality, vote from the next poll, carry into
+// later seasons, can be removed.
+{ const { addRandomVoter, removeVoter, votersOf, VOTER_PANEL } = await import('../js/polls.js');
+  const Lv = newLeague({ year: GEN }), sv = Lv.seasons[Lv.currentYear];
+  const v1 = addRandomVoter(sv), v2 = addRandomVoter(sv);
+  assert.equal(votersOf(sv).length, VOTER_PANEL.length + 2);
+  assert.ok(v1.id !== v2.id && v1.name !== v2.name && v1.style && v1.outlet, 'each added voter is a new person');
+  simGames(sv, g => g.week === 1);
+  assert.ok(sv.polls[1].ballots[v1.id] && sv.polls[1].voters === VOTER_PANEL.length + 2, 'added voters vote in the next poll');
+  assert.ok(!sv.polls[0].ballots[v1.id], 'polls already out keep their ballots');
+  removeVoter(sv, v2.id);
+  assert.equal(votersOf(sv).length, VOTER_PANEL.length + 1);
+  simGames(sv, undefined, { autoLock: true });
+  beginOffseason(Lv); const nv = startNextSeason(Lv);
+  assert.ok(votersOf(nv).some(v => v.id === v1.id), 'added voters stay on the panel next season'); }
+// Bigger tournaments: a top 9 with a play-in (8 vs 9, then 8-team double elimination)
+{ const L9 = newLeague({ year: GEN }), s9 = L9.seasons[L9.currentYear];
+  s9.settings.confFormat = { 'Horizon League': 'playin' }; s9.settings.confTourney = { 'Horizon League': 9 };
+  simGames(s9, g => g.type === 'regular' || g.type === 'conf');
+  const ev = s9.post.confT['Horizon League'];
+  assert.equal(ev.kind, 'playin'); assert.equal(ev.seeds.length, 9);
+  const gs = s9.games.filter(g => g.event === ev.id);
+  const pre = gs.filter(g => g.node.startsWith('P-'));
+  assert.equal(pre.length, 1, 'top 9: one play-in game');
+  assert.deepEqual([pre[0].home, pre[0].away].sort(), [ev.seeds[7], ev.seeds[8]].sort(), 'seeds 8 and 9 play in');
+  const out = pre[0].homeR > pre[0].awayR ? pre[0].away : pre[0].home;
+  assert.equal(gs.filter(g => g.home === out || g.away === out).length, 1, 'the play-in loser is out');
+  const per = {}; for (const g of gs) for (const t of [g.home, g.away]) per[t + g.day] = (per[t + g.day] || 0) + 1;
+  assert.ok(Math.max(...Object.values(per)) <= 2, 'at most a doubleheader per team per day');
+  assert.ok(ev.champion && ev.seeds.includes(ev.champion)); }
+// Team histories: where the postseason ended, NCAA and conference tournament records
+{ const { postseasonDetail, postseasonRecord } = await import('../js/postseason.js');
+  const Lp = newLeague({ year: GEN }), sp = Lp.seasons[Lp.currentYear];
+  simGames(sp, undefined, { autoLock: true });
+  for (const f of sp.post.field) {
+    const d = postseasonDetail(sp, f.team), r = postseasonRecord(sp, f.team);
+    assert.ok(d && d.text && d.tab, `${f.team} has a postseason detail`);
+    const ng = sp.games.filter(g => ['regional', 'super', 'mcws'].includes(g.type) && (g.home === f.team || g.away === f.team));
+    assert.equal(r.ncaa.w + r.ncaa.l, ng.length, `${f.team}: NCAA record counts every NCAA game`);
+    if (d.tab === 'regionals' && !d.text.endsWith('champion')) assert.match(d.text, / · (out in .+|lost series \d-\d)$/);
+  }
+  assert.equal(postseasonDetail(sp, sp.post.champion).text, 'National champion');
+  assert.equal(postseasonRecord(sp, sp.post.champion).ncaa.l <= 3, true);
+  for (const ev of Object.values(sp.post.confT)) for (const t of ev.seeds) {
+    const c = postseasonRecord(sp, t).conf;
+    assert.ok(c && c.ev === ev.id, `${t} conference tournament record`);
+    if (t === ev.champion) assert.ok(c.champ && !c.out); else assert.ok(!c.champ && c.out, `${t}: round it went out (${ev.kind})`);
+  } }
+// Fail-safe: every member of a conference plays the same number of conference games
+{
+  const { confRounds, confSeriesCounts } = await import('../js/schedule.js');
+  const { rng } = await import('../js/util.js');
+  for (const n of [5, 7, 9, 11, 12, 13, 15]) for (let k = 0; k < 30; k++) {
+    const names = Array.from({ length: n }, (_, i) => `t${i}`);
+    assert.equal(new Set(Object.values(confSeriesCounts(confRounds(names, 9, rng(k + n * 100)), names))).size, 1, `${n}-team conference: equal series`);
+  }
+  for (const se of Object.values(league.seasons)) {
+    const per = {};
+    for (const g of se.games) if (g.type === 'regular' && g.confGame) for (const t of [g.home, g.away]) per[t] = (per[t] || 0) + 1;
+    const byConf = {};
+    for (const t of Object.values(se.teams)) (byConf[t.conference] ||= new Set()).add(per[t.school] || 0);
+    for (const [c, v] of Object.entries(byConf)) assert.equal(v.size, 1, `${se.year} ${c}: every team plays the same number of conference games (${[...v]})`);
+  }
+}
+// Midweek games lean regional: most visitors travel a short way from home or a weekend site
+{
+  const { cityPoint, miles } = await import('../js/geo.js');
+  assert.deepEqual(cityPoint('Durham, NC'), cityPoint('Durham, N.C.'));
+  assert.ok(miles(cityPoint('Austin, Texas'), cityPoint('Norman, Okla.')) < 400 && miles(cityPoint('Austin, Texas'), cityPoint('Seattle, Wash.')) > 1500);
+  const se = league.seasons[league.currentYear], at = {};
+  for (const x of se.games) if (x.type === 'regular' && x.day !== 'Tue' && x.day !== 'Wed') for (const t of [x.home, x.away]) ((at[t] ||= {})[x.week] ||= (x.site || x.home));
+  const trips = se.games.filter(x => x.type === 'regular' && x.day === 'Tue' && !/Game 2/.test(x.label || '')).map(m => {
+    const H = cityPoint(se.teams[m.home].city), v = m.away;
+    return Math.min(...[v, at[v]?.[m.week - 1], at[v]?.[m.week]].filter(t => t && se.teams[t]).map(t => miles(cityPoint(se.teams[t].city), H)));
+  }).filter(Number.isFinite);
+  const share = trips.filter(t => t < 400).length / trips.length;
+  console.log(`midweek: ${trips.length} sets, ${(share * 100).toFixed(0)}% within 400 miles of the visitor's home or weekend site`);
+  assert.ok(share > 0.45, 'midweek games lean regional');
+}
+// Conference weekend formats: Saturday doubleheaders
+{
+  const { generateSchedule, applyConfWeekend, seriesDays } = await import('../js/schedule.js');
+  const { newLeague: nl, currentSeason: cs } = await import('../js/league.js');
+  const L2 = nl({ year: GEN }), s2 = cs(L2);
+  s2.settings.confWeekend = { 'Big Ten': 'dh-sun', 'Big 12': 'dh-fri', 'Big West': 'dh-mix' };
+  s2.games = generateSchedule(s2);
+  const daysOf = conf => {
+    const by = {};
+    for (const g of s2.games) if (g.type === 'regular' && g.confGame && s2.teams[g.home].conference === conf) (by[g.series] ||= []).push(g);
+    return Object.values(by).map(gs => gs.sort((a, b) => a.order - b.order).map(g => g.day + (g.dh ? g.dh : '')).join(' '));
+  };
+  assert.ok(daysOf('Big Ten').length && daysOf('Big Ten').every(d => d === 'Sat1 Sat2 Sun'), 'Big Ten: Saturday doubleheader, then Sunday');
+  assert.ok(daysOf('Big 12').every(d => d === 'Fri Sat1 Sat2'), 'Big 12: Friday, then a Saturday doubleheader');
+  assert.deepEqual([...new Set(daysOf('Big West'))].sort(), ['Fri Sat1 Sat2', 'Sat1 Sat2 Sun'], 'Big West: mixed');
+  assert.ok(daysOf('Mid-American').every(d => d === 'Fri Sat Sun'), 'Mid-American: one game a day');
+  assert.ok(s2.games.filter(g => g.type === 'regular' && !g.confGame && g.series && !g.midweek).every(g => !g.dh), 'non-conference series stay one a day');
+  // Changing the format re-lays unplayed series.
+  s2.settings.confWeekend['Mid-American'] = 'dh-sun';
+  assert.ok(applyConfWeekend(s2, 'Mid-American') > 0);
+  assert.ok(daysOf('Mid-American').every(d => d === 'Sat1 Sat2 Sun'), 'Mid-American re-laid');
+  assert.deepEqual(seriesDays(undefined).map(x => x.day), ['Fri', 'Sat', 'Sun']);
 }
 // Selection committee: tiered team-vs-team comparisons and insertion ranking
 {
@@ -636,6 +896,22 @@ runFormat({ regionals: 16, perRegional: 2, wsSize: 8 }, se => {
     const seeds = committeeSeeds(se, teams, sh);
     for (let i = 0; i + 1 < seeds.length; i++) assert.equal(compareTeams(sh, seeds[i], seeds[i + 1]).better, seeds[i], `${se.year}: seed ${i + 1} beats seed ${i + 2}`);
   }
+}
+// Polls: once a team has played about a fifth of its season, a losing record
+// keeps it out of the poll when there are enough winning teams to fill it;
+// a ranked team that beats a ranked team up to 5 spots above it passes it.
+{
+  const { recordRules, seasonLength } = await import('../js/polls.js');
+  const Lp = newLeague({ year: GEN }), sp = currentSeason(Lp);
+  simGames(sp, g => g.type === 'regular');
+  assert.ok(seasonLength(sp) > 30);
+  for (const [w, p] of Object.entries(sp.polls)) {
+    const recs = records(sp, g => g.week <= +w);
+    const { barred } = recordRules(sp, recs);
+    if (Object.keys(recs).length - barred.size < p.ranks.length) continue;
+    for (const x of p.ranks) assert.ok(!barred.has(x.team), `week ${w}: ${x.team} (${x.record}) is ranked with a losing record`);
+  }
+  console.log('polls and losing records ok');
 }
 // The NPI (ported from AAU Softball): new dynasties use it; older saves (no
 // settings.index) keep the RPI; the committee can go straight down the index.

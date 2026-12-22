@@ -12,10 +12,10 @@
 //     bracket winners).
 // The format is locked into the season when the field is announced.
 
-import { blankGame, DAY_ORDER } from './schedule.js?v=20261222010458';
-import { records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants } from './standings.js?v=20261222010458';
-import { generatePoll } from './polls.js?v=20261222010458';
-import { hashStr } from './util.js?v=20261222010458';
+import { blankGame, DAY_ORDER } from './schedule.js?v=20261222011804';
+import { records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants } from './standings.js?v=20261222011804';
+import { generatePoll } from './polls.js?v=20261222011804';
+import { hashStr } from './util.js?v=20261222011804';
 
 // ---------- tournament format ----------
 

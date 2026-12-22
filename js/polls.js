@@ -16,8 +16,8 @@
 // Each week also counts on its own: what the week's results did to a
 // résumé, and head to head (a ranked team that beats a ranked team a few
 // spots above it goes above it).
-import { rng, normal, hashStr, clamp } from './util.js?v=20261222010458';
-import { records, rpi, rating, indexName, usesNpi, isFinal, winnerOf } from './standings.js?v=20261222010458';
+import { rng, normal, hashStr, clamp } from './util.js?v=20261222011804';
+import { records, rpi, rating, indexName, usesNpi, isFinal, winnerOf } from './standings.js?v=20261222011804';
 
 export const DEFAULT_POLL_SIZE = 25;
 export const POLL_SIZES = [10, 15, 20, 25];

@@ -13,9 +13,9 @@
 // the same class every year stands still; better classes lift it, and a team
 // that rode a great senior class drops when it graduates.
 
-import { rng, normal, hashStr, clamp } from './util.js?v=20261222010458';
-import { records } from './standings.js?v=20261222010458';
-import { cityPoint, miles } from './geo.js?v=20261222010458';
+import { rng, normal, hashStr, clamp } from './util.js?v=20261222011804';
+import { records } from './standings.js?v=20261222011804';
+import { cityPoint, miles } from './geo.js?v=20261222011804';
 
 export const RATING_KEYS = ['off', 'pit', 'def'];
 export const CLASS_PHASE = [0.35, 0.7, 1, 1];

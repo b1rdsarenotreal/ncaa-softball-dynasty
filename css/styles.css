@@ -1106,6 +1106,20 @@ input[type=text], input[type=number], input[type=password], select { border-radi
 .nb-wsrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 240px) minmax(0, 1fr); gap: 14px; align-items: center; }
 .nb-wsrow.nb-ws1 { grid-template-columns: minmax(0, 320px); justify-content: center; }
 .nb-slot { display: flex; flex-direction: column; gap: 8px; }
+/* Super regionals in their own column, between each pair of regionals. */
+.nb-8.nb-sups, .nb-4.nb-sups { grid-template-columns: minmax(400px, 2fr) minmax(0, 3fr) minmax(400px, 2fr); }
+.nb-subhead, .nb-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.nb-subhead.mirror h4:first-child, .nb-pair.mirror .nb-regs { order: 2; }
+.nb-pair { align-items: center; }
+.nb-regs { display: flex; flex-direction: column; gap: 8px; position: relative; }
+/* A bracket line from the two regionals to their super regional. */
+.nb-regs::after { content: ''; position: absolute; top: 25%; bottom: 25%; right: -12px; width: 8px; border: 2px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+.nb-pair.mirror .nb-regs::after { right: auto; left: -12px; border: 2px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; }
+.nb-tbd { opacity: .75; border-style: dashed; }
+/* With the super regional columns the middle is narrower: Bracket A and
+   Bracket B side by side, the finals below them. */
+.nb-sups .nb-wsrow:not(.nb-ws1) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.nb-sups .nb-wsrow:not(.nb-ws1) > .nb-col:nth-child(2) { grid-column: 1 / -1; order: 3; max-width: 300px; justify-self: center; width: 100%; }
 .nb-pod { all: unset; box-sizing: border-box; width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; color: var(--ink); text-align: left; }
 button.nb-pod { cursor: pointer; }
 button.nb-pod:hover { border-color: var(--muted); }
@@ -1140,6 +1154,17 @@ button.nb-pod:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .nb-fg .ps-sg { justify-content: center; }
 .nb-fg .ps-sg:hover { background: var(--panel-2); }
 @media (max-width: 1100px) {
-  .nb-8, .nb-4 { grid-template-columns: minmax(0, 1fr); }
+  .nb-8, .nb-4, .nb-8.nb-sups, .nb-4.nb-sups { grid-template-columns: minmax(0, 1fr); }
   .nb-wsrow { grid-template-columns: minmax(0, 1fr); }
 }
+
+@media (max-width: 640px) {
+  .nb-subhead, .nb-pair { grid-template-columns: minmax(0, 1fr); }
+  .nb-subhead h4:last-child { display: none; }
+  .nb-pair.mirror .nb-regs { order: 0; }
+  .nb-regs::after { display: none; }
+}
+
+/* Seed lines on the selection page: national seeds, then No. 2-4 seeds. */
+.seed-table tr.seed-divider td { background: var(--panel-2); border-top: 2px solid var(--optic); padding: 6px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.seed-table tr.seed-divider:first-child td { border-top: 0; }

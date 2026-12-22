@@ -1,16 +1,16 @@
 // League (dynasty) lifecycle: creating the league, saving results,
 // simulating, adding teams and conferences, and rolling into new seasons.
 
-import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam, fillSite } from './data.js?v=20261222001750';
-import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor, confRounds, confSeriesCounts } from './schedule.js?v=20261222001750';
-import { simulateGame, estimateHitsErrors } from './sim.js?v=20261222001750';
-import { recruitingPlan, applyPlan, legacyUnits, pipeline } from './recruiting.js?v=20261222001750';
-import { generatePoll, releaseDuePolls } from './polls.js?v=20261222001750';
-import { replayRatings, ensureBase } from './ratings.js?v=20261222001750';
-import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261222001750';
-import { isFinal, records, INDEPENDENT, NPI_DIALS } from './standings.js?v=20261222001750';
-import { REAL, isRealYear, realTeams, realSchedule, applyRealSettings, ensureRealConferences } from './real.js?v=20261222001750';
-import { rng, normal, clamp, hashStr } from './util.js?v=20261222001750';
+import { START_YEAR, CONFERENCES, COACHES, seedTeams, makeTeam, fillSite } from './data.js?v=20261222010458';
+import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, confWeeksFor, confRounds, confSeriesCounts } from './schedule.js?v=20261222010458';
+import { simulateGame, estimateHitsErrors } from './sim.js?v=20261222010458';
+import { recruitingPlan, applyPlan, legacyUnits, pipeline } from './recruiting.js?v=20261222010458';
+import { generatePoll, releaseDuePolls } from './polls.js?v=20261222010458';
+import { replayRatings, ensureBase } from './ratings.js?v=20261222010458';
+import { progress, lockField, postWeeks, allEvents, regWeeksOf, DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261222010458';
+import { isFinal, records, INDEPENDENT, NPI_DIALS } from './standings.js?v=20261222010458';
+import { REAL, isRealYear, realTeams, realSchedule, applyRealSettings, ensureRealConferences, realPreseasonPoll } from './real.js?v=20261222010458';
+import { rng, normal, clamp, hashStr } from './util.js?v=20261222010458';
 
 export const SCHEMA_VERSION = 4;
 
@@ -60,7 +60,7 @@ export function newLeague({ name = 'NCAA Softball Dynasty', year = START_YEAR, t
     conferences = Object.fromEntries(Object.entries(conferences).filter(([c]) => used.has(c)));
   }
   const season = newSeason(year, teams);
-  season.polls[0] = generatePoll(season, 0);
+  season.polls[0] = (isRealYear(year) && realPreseasonPoll(season)) || generatePoll(season, 0);
   const league = {
     schema: SCHEMA_VERSION, name, currentYear: year, confLogos: true,
     conferences: JSON.parse(JSON.stringify(conferences)),

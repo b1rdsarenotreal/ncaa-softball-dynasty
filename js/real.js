@@ -6,14 +6,15 @@
 // entered by the commissioner. After the last real season, the app builds
 // its own schedules and ratings develop as usual.
 
-import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261222001750';
-import { blankGame } from './schedule.js?v=20261222001750';
+import { TEAM_INFO, COACHES, CONFERENCES, makeTeam } from './data.js?v=20261222010458';
+import { blankGame } from './schedule.js?v=20261222010458';
 import S2021 from './real/2021.js';
 import S2022 from './real/2022.js';
 import S2023 from './real/2023.js';
 import S2024 from './real/2024.js';
 import S2025 from './real/2025.js';
 import S2026 from './real/2026.js';
+import POLLS from './real/polls.js';
 
 export const REAL = { 2021: S2021, 2022: S2022, 2023: S2023, 2024: S2024, 2025: S2025, 2026: S2026 };
 export const REAL_YEARS = Object.keys(REAL).map(Number).sort((a, b) => a - b);
@@ -126,4 +127,24 @@ export function realDate(season, week, day) {
   const d = new Date(`${season.opening}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + (week - 1) * 7 + DAY_OFFSET[day]);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+// The real NFCA coaches polls (js/real/polls.js) for a real season, by app
+// week (0 = preseason, 'final'), or null.
+export const REAL_POLLS = POLLS;
+export function realPolls(year) {
+  const list = POLLS[year];
+  return list ? Object.fromEntries(list.map(p => [p.week, p])) : null;
+}
+// The real preseason poll as one of the app's polls (the dynasty's first
+// season opens with it: no games have been played, so it's the same poll).
+export function realPreseasonPoll(season) {
+  const p = realPolls(season.year)?.[0];
+  if (!p) return null;
+  const ranks = p.ranks.filter(x => season.teams[x[0]]);
+  return {
+    week: 0, real: true, voters: 32, size: ranks.length, edited: false,
+    ranks: ranks.map(([team, , pts, fp]) => ({ team, pts, fp, record: '0-0' })),
+    others: p.others.filter(x => season.teams[x[0]]).map(([team, pts]) => ({ team, pts, record: '0-0' })),
+  };
 }

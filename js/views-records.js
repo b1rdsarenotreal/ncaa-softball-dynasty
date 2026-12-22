@@ -1,9 +1,9 @@
 // Records page: the dynasty's record book.
 
-import { ctx, app, $$, esc, team } from './ui.js?v=20261222001750';
-import { recordBook, top, pollRecords } from './records.js?v=20261222001750';
-import { coachName, weekName } from './league.js?v=20261222001750';
-import { fmtPct } from './util.js?v=20261222001750';
+import { ctx, app, $$, esc, team } from './ui.js?v=20261222010458';
+import { recordBook, top, pollRecords } from './records.js?v=20261222010458';
+import { coachName, weekName } from './league.js?v=20261222010458';
+import { fmtPct } from './util.js?v=20261222010458';
 
 const ui = { programSort: 'w', pollSort: 'ranked' };
 

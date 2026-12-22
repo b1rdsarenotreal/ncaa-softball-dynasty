@@ -22,6 +22,7 @@ What differs from SACAA on purpose:
 | Conference logos | `img/conf/<slug>.png` (from PEAR's conference-logo endpoint, 160 px), linked from `CONFERENCES` by `build_data.py` when the file exists. `migrateLeague` fills them in once (`league.confLogos`). |
 | Home fields | `data/sites.txt` (School\|Stadium\|City\|lat\|lng) from `tools/build_sites.py <raw dir> us_cities.csv` (kelvins/US-Cities-Database), built into `SITES` by `build_data.py`; `tools/build_geo.py` adds the cities to `js/geo.js`. |
 | Real-season venues and events | `tools/venues.py` (used by `build_real_seasons.py`) cleans PEAR's venue names and cities and merges spellings per city; each season file has `venues` ([park, city]) and `events` (names), and games carry `,venue,event` indexes. In the app a neutral real game gets `g.venue` (read by `gameVenue`), and event games get `tourney`/`label` like MCS's early-season tournaments. Events: a week's neutral games in one city with 3+ teams, plus the host's home games against them; named '<host> tournament' or '<city> tournament' (PEAR has no event names). |
+| Poll | `POLL_DIALS` in `js/polls.js`, fitted (December 2026) to the real NFCA coaches poll with `tools/poll_fit/` (`PEAR_RAW=<dir> node tools/poll_fit/bench.mjs`, `tune.mjs`): memory 0.75 (ballots start from last week's poll), brand 0.3 (last season's final, fading by half). `powerRatings` uses typed arrays (25x faster). Real polls: `js/real/polls.js` from `python3 tools/build_real_polls.py <pear raw> <nfca cache dir>` (nfca.org; pages are cached outside the repo); Rankings shows them in real seasons, and a 2021 start opens with the real preseason poll (`realPreseasonPoll`, `poll.real`). |
 | Real-season display | Team schedules and day headers use `realDate`; same-day games between two teams are doubleheaders (`dh`); the uneven-conference-schedule note is hidden in real seasons. |
 | Save and logo-cache keys | `ncaa-softball-dynasty`, `ncaa-softball-logo-table-v1` |
 | Scale changes for 300 teams | `simGames` plays each time slot as one batch; the NCAA format editor requires room for every automatic bid; the hot seat never suggests firing a coach after one season; standings bands wrap on phones (long conference names) |
@@ -30,5 +31,5 @@ What differs from SACAA on purpose:
 
 - `python3 tools/stamp.py`
 - `sh tools/check.sh`
-- `node tests/logic.test.mjs` (about two minutes; most tests use a generated league in 2040, the last block tests the real seasons)
+- `node tests/logic.test.mjs` (about five minutes; most tests use a generated league in 2040, the last block tests the real seasons)
 - `python3 tests/ui_test.py` (Playwright; Chromium is preinstalled)
